@@ -115,3 +115,16 @@
   #bar .ctl {grid-row:3}
   #bar #status {grid-column:2}
 }
+
+/* The trace follows the document; RAM and the other tools retain their own panes. */
+#app {height:auto;grid-template-rows:auto auto auto}
+#dock[data-active="trace"] {height:auto;overflow:visible}
+#dock[data-active="trace"] #bDock {display:none}
+#tab-trace {overflow:visible}
+.trace-table {overflow-x:auto;border:1px solid var(--line);border-radius:4px}
+.run-result:not([hidden]) {display:block;padding:8px 10px;margin:6px 0;background:var(--accent-bg);border-radius:4px}
+.run-result code {direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}
+.lab-example {display:grid;gap:4px;text-align:start;padding:8px;border:1px solid var(--line);border-radius:4px}
+@media (min-width:1051px) {
+  #main {height:clamp(440px,62dvh,780px)}
+}
