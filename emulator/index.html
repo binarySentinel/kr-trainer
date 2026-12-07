@@ -2182,8 +2182,7 @@ function init() {
   });
 
   var saved = load('bevm.src'), hx = load('bevm.hex');
-  $('hexsrc').value = hx || '00A 3BBD\n00B CF34\n00C 0000\n00D A00A\n00E 0500\n00F 600B\n010 0700\n011 E00C\n012 0100\n';
-  if (!hx) $('hexStart').value = '00D';
+  $('hexsrc').value = hx || '00A: 3BBD\n00B: CF34\n00C: 0000\n00D: + A00A\n00E: 0500\n00F: 600B\n010: 0700\n011: E00C\n012: 0100\n';
   $('src').value = saved || DEFAULT_PROGRAM.src;
   updateGutter();
   assembleAndLoad();
