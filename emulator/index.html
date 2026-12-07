@@ -274,9 +274,11 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
   .code-wrap,#hexsrc{min-height:200px}
 }
 </style>
-<link rel="stylesheet" href="shared.css?v=4">
+<link rel="stylesheet" href="shared.css?v=5">
 <script src="language.js?v=4"></script>
 <script src="review.js?v=6"></script>
+<script src="lab-examples.js"></script>
+<script src="result.js"></script>
 </head>
 <body translate="no">
 <div id="app" dir="ltr">
@@ -392,7 +394,7 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
     </section>
   </main>
 
-  <section id="dock" class="pane">
+  <section id="dock" class="pane" data-active="trace">
     <nav class="tabs" data-for="dock">
       <button data-tab="trace" data-text="trace" class="on">Trace (Table 2.2)</button>
       <button data-tab="micro" data-text="micro">Micro-trace (Table 4.2)</button>
@@ -409,7 +411,8 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
         <button id="bClearTrace" data-text="clear">Clear</button>
         <span class="hint">One row per executed instruction (Table 2.2 format). Click any row to jump back to that state.</span>
       </div>
-      <div class="scroll"><table id="trace" class="grid"><thead><tr>
+      <output id="runResult" class="run-result" hidden></output>
+      <div class="trace-table"><table id="trace" class="grid"><thead><tr>
         <th>Addr</th><th>Code</th><th class="l">Instruction</th><th>IP</th><th>CR</th><th>AR</th><th>DR</th><th>SP</th><th>BR</th><th>AC</th><th>PS</th><th>NZVC</th><th>Cell</th><th>New code</th>
       </tr></thead><tbody></tbody></table></div>
     </div>
@@ -1211,23 +1214,8 @@ var BExplain = (function () {
 })();
 
 /* ==================== Examples ==================== */
-var EXAMPLES = [
-  { lab:'Lab 2', title:'Arithmetic: C = 2·A − B + 1 (Table 2.3)', note:'Manual Table 2.3 example.',
-    src:'; Lab 2 (Table 2.3): C = 2*A - B + 1\n        ORG   0x00A\nA:      WORD  0x3BBD\nB:      WORD  0xCF34\nC:      WORD  0x0000\nSTART:  LD    0x00A\n        ASL\n        SUB   0x00B\n        INC\n        ST    0x00C\n        HLT\n' },
-  { lab:'Lab 3', title:'Array sum with (PTR)+ and LOOP', note:'Sums 4 words using auto-increment addressing.',
-    src:'; Lab 3: SUM = ARR[0] + ARR[1] + ARR[2] + ARR[3]\n        ORG   0x020\nARR:    WORD  0x0005, 0xFFFE, 0x0010, 0x0003\nPTR:    WORD  $ARR\nCNT:    WORD  4\nSUM:    WORD  0\nSTART:  CLA\nNEXT:   ADD   (PTR)+\n        LOOP  CNT\n        BR    NEXT\n        ST    SUM\n        HLT\n' },
-  { lab:'Lab 4', title:'Subroutine with stack parameter (&1)', note:'Calls FUNC twice using PUSH / CALL / RET.',
-    src:'; Lab 4: R = F(X) + F(Y), F(x)=3x (x>=0) else -x\n        ORG   0x040\nX:      WORD  0x0007\nY:      WORD  0xFFF0\nR:      WORD  0\nSTART:  CLA\n        LD    X\n        PUSH\n        CALL  $FUNC\n        POP\n        ST    R\n        LD    Y\n        PUSH\n        CALL  $FUNC\n        POP\n        ADD   R\n        ST    R\n        HLT\n\n        ORG   0x060\nFUNC:   LD    &1\n        BMI   NEGV\n        ASL\n        ADD   &1\n        BR    DONE\nNEGV:   NEG\nDONE:   ST    &1\n        RET\n' },
-  { lab:'Lab 5', title:'Async input from ВУ-2 (Table B.14)', note:'Run, open I/O Devices, set ВУ-2 bits and press Готов twice.',
-    src:'; Lab 5 (Table B.14): read 2 bytes from VU-2 (DR#4, SR#5)\n        ORG   0x10\nSTART:  CLA\nS1:     IN    5\n        AND   #0x40\n        BEQ   S1\n        IN    4\n        SWAB\n        ST    RES\nS2:     IN    5\n        AND   #0x40\n        BEQ   S2\n        LD    RES\n        IN    4\n        ST    RES\n        HLT\nRES:    WORD  ?\n' },
-  { lab:'Lab 5', title:'Async string output to printer ВУ-5', note:'Enable ВУ-5 in I/O Devices, then press Run.',
-    src:'; Lab 5: print zero-terminated string on VU-5 (DR#C, SR#D)\n        ORG   0x100\nPTR:    WORD  $TEXT\nTEXT:   WORD  0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x21, 0x00\nSTART:  CLA\nWAIT:   IN    0xD\n        AND   #0x40\n        BEQ   WAIT\n        LD    (PTR)+\n        BEQ   STOP\n        OUT   0xC\n        BR    WAIT\nSTOP:   HLT\n' },
-  { lab:'Lab 6', title:'Interrupts from ВУ-1 & ВУ-3 (Table B.16)', mode:true, note:'Switches to РАБОТА. Press Run, then press Готов on ВУ-1 or ВУ-3.',
-    src:'; Lab 6 (Table B.16): Interrupt-driven I/O\n        ORG   0x0\nV0:     WORD  $DEFAULT, 0x180\nV1:     WORD  $INT1,    0x180\nV2:     WORD  $DEFAULT, 0x180\nV3:     WORD  $INT3,    0x180\nV4:     WORD  $DEFAULT, 0x180\nV5:     WORD  $DEFAULT, 0x180\nV6:     WORD  $DEFAULT, 0x180\nV7:     WORD  $DEFAULT, 0x180\nDEFAULT: IRET\n\n        ORG   0x020\nSTART:  DI\n        CLA\n        OUT   1\n        OUT   5\n        LD    #9\n        OUT   3\n        LD    #0xB\n        OUT   7\n        JUMP  $PROG\nPROG:   EI\n        CLA\nINCLP:  INC\n        BR    INCLP\n\n        ORG   0x03F\nIO3:    WORD  ?\n\n        ORG   0x040\nINT1:   NOP\n        PUSH\n        ASL\n        OUT   2\n        POP\n        IRET\n\n        ORG   0x050\nINT3:   NOP\n        PUSH\n        CLA\n        IN    6\n        ST    $IO3\n        NOP\n        POP\n        IRET\n' },
-  { lab:'Lab 7', title:'Custom instruction 0F00 (Table 4.1)', note:'Loads microcode at BB, F0, F1 and test program.',
-    mc: { BB:'81F0014002', F0:'0010E09210', F1:'80C4101040' },
-    src:'; Lab 7 (Table 4.1): 0F00 -> ~AC -> AC, clear C\n        ORG   0x10\nRES:    WORD  0\nOK:     WORD  0\nSTART:  LD    #0x55\n        WORD  0x0F00\n        ST    RES\n        CMP   EXP\n        BNE   FAIL\n        LD    #1\n        ST    OK\nFAIL:   HLT\nEXP:    WORD  0xFFAA\n' }
-];
+var DEFAULT_PROGRAM = { lab:'Lab 2', title:'Arithmetic: C = 2·A − B + 1 (Table 2.3)', note:'Manual Table 2.3 example.',
+    src:'; Lab 2 (Table 2.3): C = 2*A - B + 1\n        ORG   0x00A\nA:      WORD  0x3BBD\nB:      WORD  0xCF34\nC:      WORD  0x0000\nSTART:  LD    0x00A\n        ASL\n        SUB   0x00B\n        INC\n        ST    0x00C\n        HLT\n' };
 
 /* ==================== Controller & State ==================== */
 var H = BCore.hex, R = BCore.R, DEVS = BCore.DEVS;
@@ -1465,7 +1453,7 @@ function assembleAndLoad() {
 /* Fixed loadHex: validates hexStart and supports 1-4 digit hex words and 1-4 digit addresses */
 function loadHex() {
   var out = $('hexOut'); out.innerHTML = '';
-  var lines = $('hexsrc').value.split('\n'), cells = {}, addr = null, first = null, markedStart = null, errs = [];
+  var lines = $('hexsrc').value.split('\n').flatMap(line => line.split(/[;#]/, 1)[0].split(/\|(?=\s*(?:[0-9a-f]{1,4}\s*:|-{3,}|$))/i)), cells = {}, addr = null, first = null, markedStart = null, errs = [];
   var startTxt = $('hexStart').value.trim();
   if (startTxt && !/^[0-9a-fA-F]{1,4}$/.test(startTxt)) {
     out.appendChild(el('div', 'e', 'Invalid Start address "' + esc(startTxt) + '" (expected hex 0..7FF)'));
@@ -1478,7 +1466,7 @@ function loadHex() {
   }
   lines.forEach(function (raw, i) {
     var ln = raw.replace(/[;#].*$/, '').trim();
-    if (!ln) return;
+    if (!ln || /^-{3,}$/.test(ln)) return;
     var marker = /^([0-9a-fA-F]{1,4})\s*:\s*\+\s*(?=[0-9a-fA-F])/.exec(ln);
     if (marker) {
       if (markedStart !== null) {
@@ -1779,8 +1767,8 @@ function rowCells(c) {
     order.map(function (a) { return H(a, 3); }).join(' '), order.map(function (a) { return H(mw[a], 4); }).join(' ')];
 }
 function renderTrace() {
-  var tb = $('trace').tBodies[0], rows = st.rows, MAXR = 500;
-  if (traceDrawn.ver !== st.traceVer || rows.length < traceDrawn.n || rows.length - traceDrawn.n > MAXR) { tb.innerHTML = ''; traceDrawn.n = Math.max(0, rows.length - MAXR); traceDrawn.ver = st.traceVer; }
+  var tb = $('trace').tBodies[0], rows = st.rows;
+  if (traceDrawn.ver !== st.traceVer || rows.length < traceDrawn.n) { tb.innerHTML = ''; traceDrawn.n = 0; traceDrawn.ver = st.traceVer; }
   var f = document.createDocumentFragment();
   for (var i = traceDrawn.n; i < rows.length; i++) {
     var tr = document.createElement('tr'), cells = rowCells(rows[i]); tr.dataset.seq = rows[i].endSeq;
@@ -1790,8 +1778,6 @@ function renderTrace() {
   }
   if (rows.length > traceDrawn.n) {
     tb.appendChild(f); traceDrawn.n = rows.length;
-    while (tb.rows.length > MAXR) tb.deleteRow(0);
-    var sc = tb.closest('.scroll'); sc.scrollTop = sc.scrollHeight;
   }
 }
 function traceText() {
@@ -2077,7 +2063,10 @@ var dockTab = 'trace', leftTab = 'prog';
 function render(light) {
   renderBar(); renderCycles(); renderDp(); renderConsole(); renderMem(light);
   if (!light || $('speed').value !== 'fast') renderCards();
-  if (dockTab === 'trace') { if (!(light && $('speed').value === 'fast')) renderTrace(); }
+  if (dockTab === 'trace') {
+    if (!(light && $('speed').value === 'fast')) renderTrace();
+    if (!light) renderRunResult(m, st, BCore, BAsm, $('runResult'));
+  }
   else if (dockTab === 'micro' && !light) renderMicro();
   else if (dockTab === 'io') renderIo();
   else if (dockTab === 'mc') renderMc();
@@ -2086,7 +2075,10 @@ function setTab(group, name) {
   document.querySelectorAll('.tabs[data-for="' + group + '"] button[data-tab]').forEach(function (b) {
     var on = b.dataset.tab === name; b.classList.toggle('on', on); $('tab-' + b.dataset.tab).classList.toggle('hide', !on);
   });
-  if (group === 'dock') dockTab = name; else leftTab = name;
+  if (group === 'dock') {
+    dockTab = name;
+    $('dock').dataset.active = name;
+  } else leftTab = name;
   render();
 }
 function act(fn) { return function () { if (st.running) return; st.note = ''; var why = fn(); if (typeof why === 'string') { var t = stopText(why); if (t) { st.note = t; toast(t); } } render(); }; }
@@ -2094,15 +2086,23 @@ function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
 function loadExample(i) {
-  var ex = EXAMPLES[i];
+  var ex = LAB_EXAMPLES[i];
   if (st.running) runStop();
-  $('src').value = ex.src; updateGutter(); save('bevm.src', ex.src);
-  if (ex.mc) evt('Example micro-code loaded', function () { Object.keys(ex.mc).forEach(function (k) { m.setMc(parseInt(k, 16), ex.mc[k]); }); });
-  $('clearFirst').checked = true;
-  assembleAndLoad();
-  if (ex.mode) m.setRunState(true);
-  setTab('left', 'prog');
-  st.note = ex.note; mcShown = -1; render(); toast(ex.lab + ' loaded');
+  if (ex.src) {
+    $('src').value = ex.src;
+    $('clearFirst').checked = true;
+    updateGutter();
+    setTab('left', 'prog');
+    assembleAndLoad();
+    st.note = ex.note;
+    render();
+    return;
+  }
+  $('hexsrc').value = ex.hex;
+  $('hexStart').value = '';
+  $('hexClear').checked = true;
+  setTab('left', 'hexl');
+  loadHex();
 }
 
 function init() {
@@ -2163,8 +2163,19 @@ function init() {
   $('bCopyClose').addEventListener('click', function () { $('copybox').classList.add('hide'); });
 
   var ex = $('exlist');
-  EXAMPLES.forEach(function (e, i) { var b = document.createElement('button'); b.dataset.i = i; b.innerHTML = '<span class="lab">' + e.lab + '</span><b>' + esc(e.title) + '</b><span>' + esc(e.note) + '</span>'; ex.appendChild(b); });
-  ex.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) loadExample(+b.dataset.i); });
+  LAB_EXAMPLES.forEach(function (e, i) {
+    var runnable = e.hex || e.src;
+    var card = el(runnable ? 'button' : 'article', 'lab-example');
+    if (runnable) card.dataset.i = i;
+    card.append(el('b', '', 'Lab ' + e.lab + ' · Variant ' + e.variant), el('span', '', esc(e.note)));
+    if (!runnable) {
+      var link = el('a', '', 'Open ITMO assignment');
+      link.href = LAB_SOURCE;
+      card.append(link);
+    }
+    ex.appendChild(card);
+  });
+  ex.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.i !== undefined) loadExample(+b.dataset.i); });
   document.addEventListener('keydown', function (e) {
     var map = { F5:'bRun', F6:'bCycle', F7:e.shiftKey ? 'bBackT' : 'bTact', F8:e.shiftKey ? 'bBackI' : 'bInstr', F9:'bMode' };
     if (map[e.key]) { e.preventDefault(); var b = $(map[e.key]); if (!b.disabled) b.click(); }
@@ -2173,7 +2184,7 @@ function init() {
   var saved = load('bevm.src'), hx = load('bevm.hex');
   $('hexsrc').value = hx || '00A 3BBD\n00B CF34\n00C 0000\n00D A00A\n00E 0500\n00F 600B\n010 0700\n011 E00C\n012 0100\n';
   if (!hx) $('hexStart').value = '00D';
-  $('src').value = saved || EXAMPLES[0].src;
+  $('src').value = saved || DEFAULT_PROGRAM.src;
   updateGutter();
   assembleAndLoad();
   render();
