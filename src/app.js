@@ -79,12 +79,34 @@ function bindHist(after) {
   const ch = document.getElementById('clearHist');
   if (ch) ch.onclick = () => ask('<p>Удалить историю попыток в этом браузере?</p>', [{ label: 'Удалить', cls: 'danger', fn: () => { store.del('krt.hist'); after(); } }, { label: 'Отмена' }]);
 }
+function homeTabs(current) {
+  return `<nav class="tabs home-tabs" aria-label="Разделы подготовки">
+    <a href="#" class="tab${current === 'tests' ? ' on' : ''}"${current === 'tests' ? ' aria-current="page"' : ''}>Подготовка к контрольным</a>
+    <a href="#labs" class="tab${current === 'labs' ? ' on' : ''}"${current === 'labs' ? ' aria-current="page"' : ''}>Подготовка к лабораторным работам и эмулятор</a>
+  </nav>`;
+}
+
+function renderLabs() {
+  stopTimer(); bar.hidden = true; document.body.className = ''; main.onclick = main.onkeydown = null;
+  main.innerHTML = `<section class="band">
+    ${homeTabs('labs')}
+    <h1>Подготовка к лабораторным работам</h1>
+    <div class="course">
+      <div class="c-info"><h2>Эмулятор БЭВМ-NG</h2><p>Загрузка программы в HEX или на ассемблере, пошаговое выполнение и разбор трассы.</p></div>
+      <div class="c-start"><a class="btn" href="emulator/help.html">Инструкция</a><a class="btn primary" href="emulator/">Открыть эмулятор</a></div>
+    </div>
+  </section>`;
+  window.scrollTo(0, 0);
+}
+
 function renderHome() {
   const h = (location.hash || '').slice(1), g = h.split('-')[0];
+  if (h === 'labs') return renderLabs();
   if (GROUPS[g]) return renderGroup(g, h.endsWith('-2') ? 1 : 0);
   stopTimer(); bar.hidden = true; document.body.className = ''; main.onclick = main.onkeydown = null;
   main.innerHTML = `
   <section class="band">
+    ${homeTabs('tests')}
     <h1>Подготовка к контрольным работам</h1>
     <p class="lede">Тренировочные варианты для 1 курса ФПИиКТ.</p>
     ${Object.keys(GROUPS).map(k => `<a class="course group" href="#${k}">
@@ -105,11 +127,8 @@ function renderGroup(g, sem) {
     <p class="crumbs"><a href="#">Главная</a> / ${esc(G.title)}</p>
     <h1>${esc(G.title)}</h1>
     <nav class="tabs">${G.sems.map((x, i) => `<a href="#${g}-${i + 1}" class="tab${i === sem ? ' on' : ''}">${i + 1} семестр</a>`).join('')}</nav>
-    ${g === 'opd' ? `<div class="course">
-      <div class="c-info"><h2>Эмулятор БЭВМ-NG</h2><p>Загрузка программы в HEX или на ассемблере, пошаговое выполнение и разбор трассы.</p></div>
-      <div class="c-start"><a class="btn" href="emulator/help.html">Инструкция</a><a class="btn primary" href="emulator/">Открыть эмулятор</a></div>
-    </div>` : ''}
-    ${works.length || g === 'opd' ? '' : '<p class="muted">Скоро.</p>'}
+    ${g === 'opd' ? '<p><a href="#labs">Подготовка к лабораторным работам и эмулятор</a></p>' : ''}
+    ${works.length ? '' : '<p class="muted">Скоро.</p>'}
     ${works.map(w => { const C = COURSES[w]; return `<div class="course">
       <div class="c-info"><h2>${esc(C.name)}</h2><p>${C.desc}</p><p class="meta">${esc(C.meta)}</p>
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>
