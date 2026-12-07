@@ -277,7 +277,7 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
 <link rel="stylesheet" href="shared.css?v=5">
 <script src="language.js?v=4"></script>
 <script src="review.js?v=6"></script>
-<script src="lab-examples.js"></script>
+<script src="lab-examples.js?v=2"></script>
 <script src="result.js"></script>
 </head>
 <body translate="no">
@@ -324,11 +324,21 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
   <main id="main">
     <section id="left" class="pane">
       <nav class="tabs" data-for="left">
-        <button data-tab="prog" data-text="asm" class="on">Assembler</button>
-        <button data-tab="hexl" data-text="hex">Hex</button>
+        <button data-tab="hexl" data-text="hex" class="on">Hex</button>
+        <button data-tab="prog" data-text="asm">Assembler</button>
         <button data-tab="ex" data-text="examples">Examples</button>
       </nav>
-      <div class="tabbody" id="tab-prog">
+      <div class="tabbody" id="tab-hexl">
+        <p class="hint" data-text="hexHint"></p>
+        <textarea id="hexsrc" spellcheck="false" aria-label="Hex codes"></textarea>
+        <div class="row">
+          <label class="fld"><span data-text="start">Start address</span> <input id="hexStart" size="4" placeholder="auto" aria-label="Start address (hex)"></label>
+          <button id="bHexLoad" data-text="load" class="primary">Load Hex</button>
+          <label class="chk"><input type="checkbox" id="hexClear" checked> <span data-text="clearMem">Clear memory</span></label>
+        </div>
+        <div id="hexOut" class="msgs"></div>
+      </div>
+      <div class="tabbody hide" id="tab-prog">
         <div class="code-wrap">
           <div id="gutter" aria-hidden="true">1</div>
           <textarea id="src" spellcheck="false" aria-label="Assembler source"></textarea>
@@ -338,16 +348,6 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
           <label class="chk"><input type="checkbox" id="clearFirst" checked> <span data-text="clearMem">Clear memory</span></label>
         </div>
         <div id="asmOut" class="msgs"></div>
-      </div>
-      <div class="tabbody hide" id="tab-hexl">
-        <p class="hint" data-text="hexHint"></p>
-        <textarea id="hexsrc" spellcheck="false" aria-label="Hex codes"></textarea>
-        <div class="row">
-          <label class="fld"><span data-text="start">Start address</span> <input id="hexStart" size="4" placeholder="auto" aria-label="Start address (hex)"></label>
-          <button id="bHexLoad" data-text="load" class="primary">Load Hex</button>
-          <label class="chk"><input type="checkbox" id="hexClear" checked> <span data-text="clearMem">Clear memory</span></label>
-        </div>
-        <div id="hexOut" class="msgs"></div>
       </div>
       <div class="tabbody hide" id="tab-ex"><div id="exlist"></div></div>
     </section>
@@ -2059,7 +2059,7 @@ function copyText(text, what) {
   } else execFallback();
 }
 
-var dockTab = 'trace', leftTab = 'prog';
+var dockTab = 'trace', leftTab = 'hexl';
 function render(light) {
   renderBar(); renderCycles(); renderDp(); renderConsole(); renderMem(light);
   if (!light || $('speed').value !== 'fast') renderCards();
@@ -2185,7 +2185,6 @@ function init() {
   $('hexsrc').value = hx || '00A: 3BBD\n00B: CF34\n00C: 0000\n00D: + A00A\n00E: 0500\n00F: 600B\n010: 0700\n011: E00C\n012: 0100\n';
   $('src').value = saved || DEFAULT_PROGRAM.src;
   updateGutter();
-  assembleAndLoad();
   render();
 }
 init();
