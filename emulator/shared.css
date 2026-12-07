@@ -20,3 +20,52 @@
 #guide pre{padding:.8rem 1rem;background:#edf2f7;border-radius:6px;overflow:auto}
 #guide a{color:#174a78}
 #guide code,#guide pre,textarea,.mono{direction:ltr;unicode-bidi:isolate}
+
+/* Kr-Trainer colors and controls. Technical surfaces keep their left-to-right layout. */
+:root {
+  --bg:#eef0f3;
+  --chrome:#f6f7f9;
+  --panel-alt:#f6f7f9;
+  --ink:#2b2d31;
+  --line:#dde1e6;
+  --line-dark:#c9ced5;
+  --accent:#4b6fd6;
+  --accent-hover:#3a5bbd;
+  --sans:Montserrat,Arial,sans-serif;
+}
+#app {padding:8px;gap:8px;min-height:760px}
+#main {gap:8px}
+#app .pane,#bar {border-radius:6px}
+#bar {background:var(--panel);padding:8px 12px;gap:8px 12px}
+#bar .brand {border:0}
+#bar .guide-nav {flex:1}
+#bar .ctl {flex:1 1 80%}
+#bar .grp {flex-wrap:wrap;min-width:0}
+#bar button,#bar select {min-height:30px}
+#bar .sep {display:none}
+:where(#app) button,.multi-review button {background:#fff;border-radius:4px}
+#app button.primary {background:var(--accent);border-color:var(--accent)}
+#app button.primary:hover:not(:disabled) {background:var(--accent-hover);border-color:var(--accent-hover)}
+#app button.mode-btn.work {background:var(--write-bg)}
+#app button.mode-btn.stop {background:var(--warn-bg)}
+#app button.running {background:var(--bad-bg)}
+#app :is(button,select) {max-width:100%}
+#app button {white-space:normal;overflow-wrap:anywhere}
+#app input,#app select,#app textarea {border-radius:4px}
+#app .tabs button {border-radius:4px 4px 0 0}
+#app :is(#dp,#dp text,#status,#cycles .now,.code-wrap,textarea,table,.mono) {direction:ltr;unicode-bidi:isolate}
+#app .cyc {font-family:var(--sans);white-space:normal;text-align:start}
+#app .op-btns button small {display:block;direction:ltr;unicode-bidi:isolate}
+.multi-review {border-color:var(--line);color:var(--ink);font:14px/1.55 var(--sans)}
+.multi-review #reviewRows>details {border-color:var(--line)}
+#guide {background:var(--bg);color:var(--ink);font-family:var(--sans)}
+#guide main {margin:1rem auto;border-radius:6px;min-height:0}
+#guide a,#app .guide-nav a {color:var(--accent-hover)}
+@media (max-width:1050px) {
+  #app {min-height:100%}
+}
+@media (max-width:560px) {
+  #bar .guide-nav {flex-basis:100%}
+  #dpwrap {overflow-x:auto}
+  #dp {min-width:600px;flex-shrink:0}
+}

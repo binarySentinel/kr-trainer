@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="google" content="notranslate">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>БЭВМ-NG Emulator</title>
@@ -276,10 +278,16 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
 <script src="language.js"></script>
 <script src="review.js"></script>
 </head>
-<body>
-<div id="app">
+<body translate="no">
+<div id="app" dir="ltr">
   <header id="bar">
-    <div class="brand"><strong>БЭВМ-NG</strong><span>bcomp-ng</span></div>
+    <div class="brand"><strong>БЭВМ-NG</strong></div>
+    <nav class="guide-nav">
+      <a href="../#labs" data-text="home">Kr-Trainer</a>
+      <a href="help.html" data-text="help">Emulator guide</a>
+      <label><span data-text="language">Language</span><select id="language"></select></label>
+      <button id="bReview" data-text="review">Explain execution</button>
+    </nav>
     <div class="ctl" role="toolbar" aria-label="Execution controls">
       <div class="grp">
         <button id="bRewind" data-text="reset" title="Return to initial state of loaded program">|◀ Reset</button>
@@ -308,12 +316,6 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
         <label class="chk" title="ТАКТ mode: console buttons only prepare their micro-program"><input type="checkbox" id="takt"> ТАКТ</label>
       </div>
     </div>
-    <nav class="guide-nav">
-      <a href="../#opd" data-text="home">Kr-Trainer</a>
-      <a href="help.html" data-text="help">Emulator guide</a>
-      <label><span data-text="language">Language</span><select id="language"></select></label>
-      <button id="bReview" data-text="review">Explain execution</button>
-    </nav>
     <div id="status" aria-live="polite"></div>
   </header>
 
@@ -350,7 +352,7 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
 
     <section id="center" class="pane">
       <div id="cycles"></div>
-      <div id="dpwrap"><svg id="dp" viewBox="0 0 800 360" role="img" aria-label="БЭВМ-NG processor data path schematic"></svg></div>
+      <div id="dpwrap"><svg id="dp" direction="ltr" viewBox="0 0 800 360" role="img" aria-label="БЭВМ-NG processor data path schematic"></svg></div>
       <div id="explain">
         <div class="info-box" id="cardTact"></div>
         <div class="info-box" id="cardInstr"></div>

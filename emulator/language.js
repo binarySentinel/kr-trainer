@@ -66,7 +66,7 @@ function tr(key) {
 function applyLanguage() {
   document.documentElement.lang = locale;
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
-  document.querySelectorAll('[data-text]').forEach(node => { node.textContent = tr(node.dataset.text); });
+  document.querySelectorAll('[data-text]').forEach(node => { node.textContent = tr(node.dataset.text); node.dir = 'auto'; });
   document.querySelectorAll('[data-label]').forEach(node => node.setAttribute('aria-label', tr(node.dataset.label)));
   document.title = document.body.dataset.guide === undefined ? 'БЭВМ-NG · Kr-Trainer' : tr('help') + ' · БЭВМ-NG';
 }
