@@ -11,6 +11,25 @@ const cycleReferences = {
   CUSTOM: [29, '29']
 };
 
+Object.assign(dictionary, {
+  addressingMode:'Addressing mode|Modo de direccionamiento|Modo de endereçamento|Режим адресации|نمط العنونة|Mode d’adressage|Adressierungsart',
+  absoluteMode:'Direct absolute|Absoluto directo|Absoluto direto|Прямая абсолютная|مباشرة مطلقة|Direct absolu|Direkt absolut',
+  indirectMode:'Indirect relative|Relativo indirecto|Relativo indireto|Косвенная относительная|غير مباشرة نسبية|Indirect relatif|Indirekt relativ',
+  postincrementMode:'Indirect relative with post-increment|Relativo indirecto con posincremento|Relativo indireto com pós-incremento|Косвенная относительная с автоинкрементом|غير مباشرة نسبية مع زيادة لاحقة|Indirect relatif avec post-incrémentation|Indirekt relativ mit Postinkrement',
+  predecrementMode:'Indirect relative with pre-decrement|Relativo indirecto con predecremento|Relativo indireto com pré-decremento|Косвенная относительная с автодекрементом|غير مباشرة نسبية مع إنقاص مسبق|Indirect relatif avec pré-décrémentation|Indirekt relativ mit Prädekrement',
+  stackMode:'Stack-relative (SP-relative)|Relativo a la pila (SP)|Relativo à pilha (SP)|Относительная стековая (относительно SP)|نسبية إلى المكدس (SP)|Relatif à la pile (SP)|Stapelrelativ (SP-relativ)',
+  relativeMode:'Direct relative (IP-relative)|Relativo directo (IP)|Relativo direto (IP)|Прямая относительная (относительно IP)|مباشرة نسبية (إلى IP)|Direct relatif (IP)|Direkt relativ (IP-relativ)',
+  immediateMode:'Immediate|Inmediato|Imediato|Непосредственная|فورية|Immédiat|Unmittelbar',
+  noOperandMode:'No explicit operand address|Sin dirección de operando explícita|Sem endereço explícito de operando|Без явного адреса операнда|دون عنوان صريح للمعامل|Sans adresse d’opérande explicite|Keine explizite Operandenadresse',
+  deviceMode:'Device or interrupt selector|Selector de dispositivo o interrupción|Seletor de dispositivo ou interrupção|Номер устройства или прерывания|محدد الجهاز أو المقاطعة|Sélecteur de périphérique ou d’interruption|Geräte- oder Interruptauswahl',
+  unknownMode:'Unknown or reserved encoding|Codificación desconocida o reservada|Codificação desconhecida ou reservada|Неизвестный или зарезервированный код|ترميز مجهول أو محجوز|Encodage inconnu ou réservé|Unbekannte oder reservierte Kodierung'
+});
+
+const addressingModes = {
+  abs:'absoluteMode', indirect:'indirectMode', postinc:'postincrementMode',
+  predec:'predecrementMode', sp:'stackMode', rel:'relativeMode', imm:'immediateMode'
+};
+
 function installReview(machine, state, core, asm, explain, format) {
   const button = document.getElementById('bReview');
   const dialog = document.getElementById('review');
@@ -60,7 +79,25 @@ function installReview(machine, state, core, asm, explain, format) {
     return node;
   }
 
-  function renderRow(article, row, number) {
+  function renderRow(article, row, number, decoded) {
+    if (decoded) {
+      const mode = decoded.type === 'branch' ? 'rel' : decoded.mode;
+      const label = !decoded.valid ? 'unknownMode' : addressingModes[mode] ||
+        (decoded.type === 'io' && !['DI', 'EI'].includes(decoded.mnem) ? 'deviceMode' : 'noOperandMode');
+      const line = append('p', article);
+      line.className = 'instruction-addressing';
+      line.dir = 'auto';
+      append('strong', line, tr('addressingMode') + ': ');
+      line.append(tr(label));
+      if (decoded.valid && mode === 'rel') {
+        const ip = (row.addr + 1) & 0x7FF;
+        const target = (ip + decoded.disp) & 0x7FF;
+        const sign = decoded.disp < 0 ? '−' : '+';
+        const formula = append('code', line, 'IP ' + format(ip, 3) + ' ' + sign + ' ' +
+          format(Math.abs(decoded.disp), 2) + ' = ' + format(target, 3));
+        formula.dir = 'ltr';
+      }
+    }
     const groups = microsteps(row);
     const phases = [];
     let cursor = 0;
@@ -108,7 +145,7 @@ function installReview(machine, state, core, asm, explain, format) {
       const article = append('details', body);
       append('summary', article, number + '. ' + title + (row.endSeq === undefined ? ' — ' + tr('partial') : '')).dir = 'auto';
       article.addEventListener('toggle', () => {
-        if (article.open && article.childElementCount === 1) renderRow(article, row, number);
+        if (article.open && article.childElementCount === 1) renderRow(article, row, number, decoded);
       });
       if (i === 0) article.open = true;
     });
