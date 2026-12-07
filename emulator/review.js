@@ -79,12 +79,12 @@ function installReview(machine, state, core, asm, explain, format) {
     return node;
   }
 
-  function renderRow(article, row, number, decoded) {
+  function renderAddressing(parent, row, decoded) {
     if (decoded) {
       const mode = decoded.type === 'branch' ? 'rel' : decoded.mode;
       const label = !decoded.valid ? 'unknownMode' : addressingModes[mode] ||
         (decoded.type === 'io' && !['DI', 'EI'].includes(decoded.mnem) ? 'deviceMode' : 'noOperandMode');
-      const line = append('p', article);
+      const line = append('p', parent);
       line.className = 'instruction-addressing';
       line.dir = 'auto';
       append('strong', line, tr('addressingMode') + ': ');
@@ -98,6 +98,9 @@ function installReview(machine, state, core, asm, explain, format) {
         formula.dir = 'ltr';
       }
     }
+  }
+
+  function renderRow(article, row, number, decoded) {
     const groups = microsteps(row);
     const phases = [];
     let cursor = 0;
@@ -106,10 +109,12 @@ function installReview(machine, state, core, asm, explain, format) {
       else if (row.kind === 'instr' && row.endSeq !== undefined && ['AF', 'OF'].includes(phase)) phases.push({phase});
     }
     phases.push(...groups.slice(cursor));
+    if (!phases.some(group => group.phase === 'AF')) renderAddressing(article, row, decoded);
     const list = append('ol', article);
     phases.forEach((group, i) => {
       const item = append('li', list);
       append('h3', item, number + '.' + (i + 1) + ' ' + tr(group.phase));
+      if (group.phase === 'AF') renderAddressing(item, row, decoded);
       const [page, pages] = cycleReferences[group.phase];
       const reference = append('a', append('p', item), tr(group.phase === 'CUSTOM' ? 'manualBackground' : 'manualPage') + ' ' + pages);
       reference.className = 'manual-ref';
