@@ -20,38 +20,76 @@ const LAB_EXAMPLES = [
 112: 6108`
   },
   {
-    lab: 3, variant: 324, note: 'Load the two-column assignment as one memory image. Execution starts at 43C.',
-    hex: `438: 044C | 446: 7EF4
-439: A000 | 447: F901
-43A: 4000 | 448: EEF2
-43B: E000 | 449: 843A
-43C: + AF80 | 44A: CEF9
-43D: 0740 | 44B: 0100
-43E: 0680 | 44C: F000
-43F: EEFB | 44D: 0600
-440: AF04 | 44E: 05F3
-441: EEF8 | 44F: 007A
+    lab: 3, variant: 324, note: 'The assignment is listed in address order, one word per line. Execution starts at 43C.',
+    hex: `438: 044C
+439: A000
+43A: 4000
+43B: E000
+43C: + AF80
+43D: 0740
+43E: 0680
+43F: EEFB
+440: AF04
+441: EEF8
 442: AEF5
 443: EEF5
 444: AAF4
-445: F303`
+445: F303
+446: 7EF4
+447: F901
+448: EEF2
+449: 843A
+44A: CEF9
+44B: 0100
+44C: F000
+44D: 0600
+44E: 05F3
+44F: 007A`
   },
   {
     lab: 4, variant: 234, note: 'Starts at 126 and calls the subroutine at 69A. Sample inputs replace the task’s placeholders: Z=3, Y=2, X=1 at 13E–140. Change these words to test other inputs.',
-    hex: `126: + 0200 | 134: 4E0C | --------- | 6A7: 00B2
-127: EE19 | 135: EE0B | 69A: AC01
-128: AE17 | 136: AE08 | 69B: F204
-129: 0700 | 137: 0740 | 69C: F003
-12A: 0C00 | 138: 0C00 | 69D: 7E08
-12B: D69A | 139: D69A | 69E: F004
-12C: 0800 | 13A: 0800 | 69F: F803
-12D: 4E13 | 13B: 6E05 | 6A0: 0500
-12E: EE12 | 13C: EE04 | 6A1: 4E05
-12F: AE0E | 13D: 0100 | 6A2: CE01
-130: 0740 | 13E: 0003 | 6A3: AE02
-131: 0C00 | 13F: 0002 | 6A4: EC01
-132: D69A | 140: 0001 | 6A5: 0A00
-133: 0800 | 141: F5A6 | 6A6: 0A5A`
+    hex: `126: + 0200
+127: EE19
+128: AE17
+129: 0700
+12A: 0C00
+12B: D69A
+12C: 0800
+12D: 4E13
+12E: EE12
+12F: AE0E
+130: 0740
+131: 0C00
+132: D69A
+133: 0800
+134: 4E0C
+135: EE0B
+136: AE08
+137: 0740
+138: 0C00
+139: D69A
+13A: 0800
+13B: 6E05
+13C: EE04
+13D: 0100
+13E: 0003
+13F: 0002
+140: 0001
+141: F5A6
+69A: AC01
+69B: F204
+69C: F003
+69D: 7E08
+69E: F004
+69F: F803
+6A0: 0500
+6A1: 4E05
+6A2: CE01
+6A3: AE02
+6A4: EC01
+6A5: 0A00
+6A6: 0A5A
+6A7: 00B2`
   },
   {
     lab: 5, variant: 234,
