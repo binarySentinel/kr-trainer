@@ -89,18 +89,23 @@
 .guide-nav a:hover {background:var(--panel-alt);border-color:var(--accent)}
 #bar .ctl {grid-column:1 / -1;grid-row:2}
 #bar #status {grid-column:3;grid-row:1}
-#app {height:auto;min-height:100dvh;grid-template-rows:auto minmax(min-content,1fr) auto}
-#center {display:grid;grid-template-rows:auto minmax(220px,1fr) auto auto}
+/* Keep the RAM table's intrinsic height out of the desktop grid calculation. */
+#app {height:100dvh;min-height:0;grid-template-rows:auto minmax(440px,1fr) auto}
+#memwrap {flex:1 1 0;min-height:0;contain:size}
+#dock {height:clamp(150px,22dvh,235px);min-height:150px}
+#center {display:grid;grid-template-rows:auto minmax(150px,1fr) auto auto}
 #dpwrap {min-height:0}
 #dp {min-height:0}
-#explain {height:140px;grid-template-rows:minmax(0,1fr)}
+#explain {height:clamp(100px,14dvh,140px);grid-template-rows:minmax(0,1fr)}
 #oppanel {min-width:0}
 .lab-variant {margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:6px}
 .lab-variant img {display:block;max-width:100%;height:auto;margin-bottom:.75rem}
 .lab-variant figcaption {text-align:start}
 .multi-review .manual-ref {font-size:.875em}
 @media (max-width:1050px) {
-  #app {grid-template-rows:auto auto auto}
+  #app {height:auto;min-height:100dvh;grid-template-rows:auto auto auto}
+  #right {height:360px}
+  #dock {height:auto}
   #center {grid-template-rows:auto 280px auto auto}
   #explain {height:240px;grid-template-rows:repeat(2,minmax(0,1fr))}
 }
