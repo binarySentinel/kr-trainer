@@ -274,9 +274,9 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
   .code-wrap,#hexsrc{min-height:200px}
 }
 </style>
-<link rel="stylesheet" href="shared.css">
-<script src="language.js"></script>
-<script src="review.js"></script>
+<link rel="stylesheet" href="shared.css?v=3">
+<script src="language.js?v=3"></script>
+<script src="review.js?v=3"></script>
 </head>
 <body translate="no">
 <div id="app" dir="ltr">
@@ -1465,7 +1465,7 @@ function assembleAndLoad() {
 /* Fixed loadHex: validates hexStart and supports 1-4 digit hex words and 1-4 digit addresses */
 function loadHex() {
   var out = $('hexOut'); out.innerHTML = '';
-  var lines = $('hexsrc').value.split('\n'), cells = {}, addr = null, first = null, errs = [];
+  var lines = $('hexsrc').value.split('\n'), cells = {}, addr = null, first = null, markedStart = null, errs = [];
   var startTxt = $('hexStart').value.trim();
   if (startTxt && !/^[0-9a-fA-F]{1,4}$/.test(startTxt)) {
     out.appendChild(el('div', 'e', 'Invalid Start address "' + esc(startTxt) + '" (expected hex 0..7FF)'));
@@ -1479,6 +1479,14 @@ function loadHex() {
   lines.forEach(function (raw, i) {
     var ln = raw.replace(/[;#].*$/, '').trim();
     if (!ln) return;
+    var marker = /^([0-9a-fA-F]{1,4})\s*:\s*\+\s*(?=[0-9a-fA-F])/.exec(ln);
+    if (marker) {
+      if (markedStart !== null) {
+        errs.push('Line ' + (i + 1) + ': only one start marker (+) is allowed');
+        return;
+      }
+      markedStart = parseInt(marker[1], 16);
+    }
     var hasColon = /^[0-9a-fA-F]{1,4}\s*:/.test(ln);
     ln = ln.replace(/[:,|\t+]/g, ' ').trim();
     var t = ln.split(/\s+/);
@@ -1504,7 +1512,11 @@ function loadHex() {
   if (errs.length) { errs.forEach(function (e) { out.appendChild(el('div', 'e', esc(e))); }); return; }
   var min = keys[0], max = keys[keys.length - 1], words = [];
   for (var a = min; a <= max; a++) words.push(cells.hasOwnProperty(a) ? cells[a] : (!$('hexClear').checked ? m.mem[a] : 0));
-  var start = parsedStart !== null ? parsedStart : first;
+  if (parsedStart !== null && markedStart !== null && parsedStart !== markedStart) {
+    out.appendChild(el('div', 'e', 'Start address differs from the row marked +'));
+    return;
+  }
+  var start = parsedStart ?? markedStart ?? first;
   loadWords(min, words, start, $('hexClear').checked, 'Hex loaded');
   st.labelAt = {}; st.isData = {}; st.lineOf = {}; memForce();
   out.appendChild(el('div', 'ok', 'Loaded ' + keys.length + ' cells (' + H(min, 3) + '–' + H(max, 3) + '), IP = ' + H(start, 3)));
