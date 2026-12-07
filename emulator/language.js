@@ -65,7 +65,7 @@ function tr(key) {
 }
 function applyLanguage() {
   document.documentElement.lang = locale;
-  document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = 'ltr';
   document.querySelectorAll('[data-text]').forEach(node => { node.textContent = tr(node.dataset.text); node.dir = 'auto'; });
   document.querySelectorAll('[data-label]').forEach(node => node.setAttribute('aria-label', tr(node.dataset.label)));
   document.title = document.body.dataset.guide === undefined ? 'БЭВМ-NG · Kr-Trainer' : tr('help') + ' · БЭВМ-NG';
@@ -90,3 +90,5 @@ Object.assign(dictionary, {
   OFMeaning:'The processor prepares the operand. The recorded transfers show where its value came from.|El procesador prepara el operando. Las transferencias registradas muestran de dónde salió su valor.|O processador prepara o operando. As transferências registradas mostram a origem do valor.|Процессор подготавливает операнд. По записям ниже видно, откуда взялось его значение.|يجهّز المعالج المعامل. توضح عمليات النقل المسجلة مصدر قيمته.|Le processeur prépare l’opérande. Les transferts enregistrés indiquent l’origine de sa valeur.|Der Prozessor bereitet den Operanden vor. Die protokollierten Übertragungen zeigen seine Herkunft.',
   EXMeaning:'The CPU performs the instruction. Check the changes below to see its effect on memory and registers.|La CPU ejecuta la instrucción. Los cambios de abajo muestran su efecto en la memoria y los registros.|A CPU executa a instrução. As alterações abaixo mostram o efeito na memória e nos registradores.|Процессор выполняет команду. Ниже показано, как изменились память и регистры.|ينفّذ المعالج التعليمة. توضح التغييرات أدناه أثرها على الذاكرة والسجلات.|Le processeur exécute l’instruction. Les changements ci-dessous montrent son effet sur la mémoire et les registres.|Die CPU führt den Befehl aus. Die Änderungen unten zeigen seine Wirkung auf Speicher und Register.'
 });
+dictionary.manualPage = 'ITMO manual, p.|Manual de ITMO, p.|Manual da ITMO, p.|Методические указания ИТМО, с.|دليل إتمو، ص.|Manuel de l’ITMO, p.|ITMO-Handbuch, S.';
+dictionary.manualBackground = 'Microcode background, p.|Fundamentos de microcódigo, p.|Fundamentos de microcódigo, p.|Общие сведения о микрокоде, с.|أساسيات الرمز الميكروي، ص.|Principes du microcode, p.|Grundlagen des Mikrocodes, S.';
