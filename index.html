@@ -2030,7 +2030,11 @@ function renderGroup(g, sem) {
     <p class="crumbs"><a href="#">Главная</a> / ${esc(G.title)}</p>
     <h1>${esc(G.title)}</h1>
     <nav class="tabs">${G.sems.map((x, i) => `<a href="#${g}-${i + 1}" class="tab${i === sem ? ' on' : ''}">${i + 1} семестр</a>`).join('')}</nav>
-    ${works.length ? '' : '<p class="muted">Скоро.</p>'}
+    ${g === 'opd' ? `<div class="course">
+      <div class="c-info"><h2>Эмулятор БЭВМ-NG</h2><p>Загрузка программы в HEX или на ассемблере, пошаговое выполнение и разбор трассы.</p></div>
+      <div class="c-start"><a class="btn" href="emulator/help.html">Инструкция</a><a class="btn primary" href="emulator/">Открыть эмулятор</a></div>
+    </div>` : ''}
+    ${works.length || g === 'opd' ? '' : '<p class="muted">Скоро.</p>'}
     ${works.map(w => { const C = COURSES[w]; return `<div class="course">
       <div class="c-info"><h2>${esc(C.name)}</h2><p>${C.desc}</p><p class="meta">${esc(C.meta)}</p>
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>

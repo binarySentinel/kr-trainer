@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>БЭВМ-NG Emulator</title>
+<style>
+:root{
+  --bg:#e4e6e9;
+  --chrome:#eff1f3;
+  --panel:#ffffff;
+  --panel-alt:#f6f7f8;
+  --ink:#1b1f23;
+  --mute:#57606a;
+  --line:#c5cbd3;
+  --line-dark:#9ea7b2;
+  --accent:#0969da;
+  --accent-bg:#ddf4ff;
+  --accent-ink:#ffffff;
+  --read:#c62828;
+  --read-bg:#ffebee;
+  --write:#2e7d32;
+  --write-bg:#e8f5e9;
+  --mem:#1565c0;
+  --warn:#8a5a00;
+  --warn-bg:#fff8c5;
+  --bad:#cf222e;
+  --bad-bg:#ffebe9;
+  --mono:Consolas,"Cascadia Mono","SFMono-Regular",Menlo,Monaco,"Courier New",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:12.5px/1.38 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+code,.mono{font-family:var(--mono)}
+.hide{display:none!important}
+
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:4px;padding:4px}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:2px;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+
+/* Classic desktop toolbar */
+#bar{background:var(--chrome);border:1px solid var(--line);border-radius:2px;padding:4px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.brand{display:flex;align-items:baseline;gap:6px;padding-right:8px;border-right:1px solid var(--line)}
+.brand strong{font:700 14px/1 var(--sans);letter-spacing:.02em;color:var(--ink)}
+.brand span{font:500 11px var(--mono);color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.grp{display:flex;gap:3px;align-items:center}
+.sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+
+button{background:linear-gradient(#ffffff,#f1f3f5);border:1px solid var(--line-dark);border-radius:2px;padding:3px 8px;cursor:pointer;white-space:nowrap;font-size:12px}
+button:hover:not(:disabled){background:#e9eef4;border-color:#7d8896}
+button:active:not(:disabled){background:#dde4ec}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:linear-gradient(#1f7ae0,#0969da);border-color:#0757b5;color:var(--accent-ink);font-weight:600}
+button.primary:hover:not(:disabled){background:linear-gradient(#176fd1,#085ec2)}
+button.running{background:var(--bad-bg);border-color:var(--bad);color:var(--bad);font-weight:600}
+button.mode-btn{font-family:var(--mono);font-weight:600;padding:3px 9px}
+button.mode-btn.work{background:var(--write-bg);border-color:var(--write);color:var(--write)}
+button.mode-btn.stop{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+select,input,textarea{background:#ffffff;border:1px solid var(--line-dark);border-radius:2px;padding:3px 5px}
+
+#status{margin-left:auto;display:flex;gap:8px;align-items:center;font:11.5px var(--mono);color:var(--mute);flex-wrap:wrap}
+.st-item{padding:2px 6px;border:1px solid var(--line);background:var(--panel);border-radius:2px;color:var(--ink)}
+.st-item.run{background:var(--write-bg);border-color:var(--write);color:var(--write);font-weight:600}
+.st-item.irq{background:var(--read-bg);border-color:var(--read);color:var(--read);font-weight:600}
+.st-item.ei{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);font-weight:600}
+
+/* Main 3-column workbench */
+#main{display:grid;grid-template-columns:minmax(250px,295px) minmax(0,1fr) minmax(270px,330px);gap:4px;min-height:0}
+
+/* Classic folder tabs */
+.tabs{display:flex;gap:2px;padding:4px 4px 0;background:var(--chrome);border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:flex-end}
+.tabs button{background:var(--panel-alt);border:1px solid var(--line);border-bottom:none;border-radius:2px 2px 0 0;padding:4px 9px;color:var(--mute);font-weight:500;margin-bottom:-1px}
+.tabs button:hover:not(.on){background:#e9ecef;color:var(--ink)}
+.tabs button.on{background:var(--panel);border-color:var(--line-dark);border-bottom:1px solid var(--panel);color:var(--ink);font-weight:600;position:relative;z-index:1}
+.tabs .spacer{flex:1}
+.tabbody{padding:6px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:auto}
+
+/* Left pane: Assembler / Hex / Examples */
+.code-wrap{flex:1;min-height:140px;display:flex;border:1px solid var(--line-dark);border-radius:2px;background:#fff;overflow:hidden}
+#gutter{width:34px;padding:4px 4px 4px 0;text-align:right;font:12px/1.45 var(--mono);color:var(--mute);background:var(--panel-alt);border-right:1px solid var(--line);user-select:none;overflow:hidden;white-space:pre}
+#src{flex:1;border:none;outline:none;resize:none;padding:4px 6px;font:12px/1.45 var(--mono);tab-size:8;white-space:pre;overflow:auto}
+#hexsrc{flex:1;min-height:140px;resize:none;font:12px/1.45 var(--mono);white-space:pre;overflow:auto}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chk{display:flex;gap:4px;align-items:center;color:var(--ink);font-size:12px;cursor:pointer}
+.fld{display:flex;gap:4px;align-items:center;color:var(--mute);font-size:12px}
+.fld input{font-family:var(--mono);width:5em}
+.hint{color:var(--mute);font-size:11.5px;margin:0}
+.msgs{font:11.5px/1.35 var(--mono);display:flex;flex-direction:column;gap:2px;max-height:30%;overflow:auto}
+.msgs div{padding:3px 6px;border:1px solid transparent;border-radius:2px;white-space:pre-wrap}
+.msgs .e{background:var(--bad-bg);border-color:#f5b5b5;color:var(--bad)}
+.msgs .w{background:var(--warn-bg);border-color:#e6cf7e;color:var(--warn)}
+.msgs .ok{background:var(--write-bg);border-color:#a5d6a7;color:var(--write)}
+#exlist{display:flex;flex-direction:column;gap:4px}
+#exlist button{white-space:normal;text-align:left;display:flex;flex-direction:column;gap:2px;padding:6px 8px;background:var(--panel)}
+#exlist button:hover{background:var(--panel-alt)}
+#exlist .lab{font:700 10.5px var(--mono);text-transform:uppercase;color:var(--accent)}
+#exlist b{font-weight:600;font-size:12px}
+#exlist span{color:var(--mute);font-size:11.5px}
+
+/* Center pane: Classic Processor View + Step Inspector + Operator Panel */
+#cycles{display:flex;gap:4px;align-items:center;padding:4px 8px;background:var(--chrome);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.cyc{font:600 11px var(--mono);padding:2px 7px;border:1px solid var(--line);background:var(--panel);color:var(--mute);border-radius:2px}
+.cyc.on{background:var(--accent);border-color:#0757b5;color:#fff}
+#cycles .now{margin-left:auto;font:11.5px var(--mono);display:flex;gap:10px;flex-wrap:wrap}
+#cycles .now b{color:var(--ink)}
+
+#dpwrap{flex:1 1 56%;min-height:190px;padding:4px 6px;display:flex;background:#fafbfc;border-bottom:1px solid var(--line)}
+#dp{width:100%;height:100%;font-family:var(--mono)}
+#dp .reg-g{cursor:pointer}
+#dp .reg-g:hover .box{stroke:var(--accent)}
+#dp .box{fill:#ffffff;stroke:#4b5563;stroke-width:1.2}
+#dp .tag{fill:#374151}
+#dp .tagt{fill:#ffffff;font-weight:700;font-size:11.5px}
+#dp .val{fill:#111827;font-size:14.5px;font-weight:700}
+#dp .bin{fill:#6b7280;font-size:8.4px}
+#dp .cap{fill:#57606a;font-size:9.5px;font-family:var(--sans)}
+#dp .wire{stroke:#bcc3cc;stroke-width:2.4;fill:none;stroke-linecap:square;stroke-linejoin:miter}
+#dp .rd .box,#dp .box.rd{stroke:var(--read);stroke-width:2.2;fill:var(--read-bg)}
+#dp .wr .box,#dp .box.wr{stroke:var(--write);stroke-width:2.2;fill:var(--write-bg)}
+#dp .wire.rd{stroke:var(--read);stroke-width:2.8}
+#dp .wire.wr{stroke:var(--write);stroke-width:2.8}
+#dp .wire.mem{stroke:var(--mem);stroke-width:2.8}
+#dp .op{fill:#f3f4f6;stroke:#4b5563;stroke-width:1.2}
+#dp .op.on{fill:var(--accent-bg);stroke:var(--accent);stroke-width:2}
+#dp .optxt{fill:#111827;font-size:10.5px;font-weight:600;text-anchor:middle}
+#dp .opname{fill:#4b5563;font-size:9.5px;text-anchor:middle;font-family:var(--sans);font-weight:700;letter-spacing:.06em}
+#dp .flag{fill:#ffffff;stroke:#4b5563;stroke-width:1.1}
+#dp .flag.set{fill:#1f2937}
+#dp .flagt{font-size:11px;font-weight:700;text-anchor:middle;fill:#1f2937}
+#dp .flagt.set{fill:#ffffff}
+#dp .flag.wr{stroke:var(--write);stroke-width:2.2}
+#dp .memrow text{font-size:11.5px;fill:#111827}
+#dp .memrow .a{fill:#57606a}
+#dp .memrow.ar rect{fill:#e8f0fe}
+#dp .memrow.acc-r rect{fill:var(--read-bg)}
+#dp .memrow.acc-w rect{fill:var(--write-bg)}
+#dp .memrow rect{fill:none}
+#dp .mk{font-size:9px;font-weight:700;fill:var(--accent)}
+
+#explain{flex:0 1 150px;min-height:105px;display:grid;grid-template-columns:1.15fr 1fr;gap:4px;padding:4px 6px;background:var(--chrome);border-bottom:1px solid var(--line)}
+.info-box{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:5px 8px;overflow:auto;min-height:0;font-size:12px}
+.info-box h4{margin:0 0 3px;font:700 10.5px var(--mono);text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between;border-bottom:1px solid #e6e9ed;padding-bottom:2px}
+.info-box .rtl{font:600 12.5px var(--mono);color:var(--accent);margin:0 0 3px}
+.info-box p{margin:0 0 3px}
+.info-box ul{margin:0 0 3px;padding-left:15px}
+.info-box li{margin:1px 0}
+.sig{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.sig span{font:600 10px var(--mono);padding:1px 4px;border:1px solid var(--line);border-radius:2px;background:var(--panel-alt)}
+.sig .rd{background:var(--read-bg);border-color:var(--read);color:var(--read)}
+.sig .wr{background:var(--write-bg);border-color:var(--write);color:var(--write)}
+.next{font:11.5px var(--mono);color:var(--mute);margin-top:3px}
+.delta{font:11.5px var(--mono)}
+.delta b{color:var(--write)}
+
+/* Operator Panel (Пульт оператора) directly in center pane like bcomp-ng */
+#oppanel{background:var(--chrome);padding:5px 8px;display:flex;flex-direction:column;gap:5px}
+.op-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.op-label{font:700 11px var(--mono);color:var(--mute);text-transform:uppercase}
+#irbits{display:flex;gap:1px;flex-wrap:wrap;align-items:center}
+#irbits button{width:15px;height:20px;padding:0;font:700 10.5px var(--mono);border-radius:1px;background:#fff;border-color:var(--line-dark)}
+#irbits button.on{background:#1f2937;color:#fff;border-color:#111827}
+#irbits button:nth-child(4n+1):not(:first-child){margin-left:5px}
+#irhex,#regVal,#memGo{font-family:var(--mono);text-transform:uppercase;width:4.8em}
+.op-btns{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.op-btns button{padding:3px 8px;font-weight:500}
+.op-btns button small{color:var(--mute);font-weight:400;margin-left:4px;font-size:10.5px}
+
+/* Right pane: Memory */
+.phead{display:flex;gap:6px;align-items:center;padding:4px 8px;background:var(--chrome);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.phead h2{font:700 12.5px var(--sans);margin:0 auto 0 0}
+.phead .mini{padding:2px 5px;font:600 10.5px var(--mono)}
+#memwrap{flex:1;overflow:auto;min-height:120px}
+#mem{border-collapse:collapse;width:100%;font:12px var(--mono)}
+#mem th{position:sticky;top:0;background:var(--chrome);font:700 10px var(--mono);text-transform:uppercase;color:var(--mute);text-align:left;padding:3px 5px;border-bottom:1px solid var(--line-dark);z-index:1}
+#mem td{padding:1px 5px;white-space:nowrap;border-bottom:1px solid #eef0f2}
+#mem td.a{color:var(--mute)}
+#mem td.c{cursor:text;font-weight:600}
+#mem td.i{color:var(--mute)}
+#mem td.lb{color:var(--accent);font-weight:600}
+#mem td.bp{width:14px;cursor:pointer;text-align:center;color:transparent}
+#mem td.bp::before{content:"●";font-size:9px}
+#mem tr:hover td.bp{color:var(--line-dark)}
+#mem tr.brk td.bp{color:var(--bad)}
+#mem tr.z td.c{font-weight:400;color:#8c959f}
+#mem tr.ip td{background:var(--accent-bg)}
+#mem tr.ip td.i{color:var(--ink)}
+#mem tr.ar td.c{outline:1.5px solid var(--accent);outline-offset:-1px}
+#mem tr.sp td.a{box-shadow:inset 3px 0 0 var(--read)}
+#mem tr.chg td.c{background:var(--write-bg);color:var(--write)}
+#mem input{width:4.4em;font:600 12px var(--mono);padding:0 2px;text-transform:uppercase}
+.footbar{padding:3px 8px;background:var(--chrome);border-top:1px solid var(--line);font-size:11px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* Bottom dock */
+#dock{height:26vh;min-height:165px}
+#dock.tall{height:58vh}
+#dock .tabbody{padding:5px 6px}
+.scroll{flex:1;overflow:auto;min-height:0;border:1px solid var(--line);border-radius:2px}
+table.grid{border-collapse:collapse;font:11.5px var(--mono);font-variant-numeric:tabular-nums;width:100%}
+table.grid th{position:sticky;top:0;background:var(--chrome);font:700 10px var(--mono);text-transform:uppercase;color:var(--mute);padding:4px 6px;border-bottom:1px solid var(--line-dark);text-align:center;white-space:nowrap}
+table.grid td{padding:2px 6px;text-align:center;border-bottom:1px solid #e6e9ed;white-space:nowrap}
+table.grid .l{text-align:left}
+table.grid td.d{color:var(--write);font-weight:600}
+table.grid tr.int td{background:var(--read-bg)}
+table.grid tr.cur td{background:var(--accent-bg)}
+#trace tbody tr{cursor:pointer}
+#trace tbody tr:hover td{background:var(--panel-alt)}
+
+/* Microcode editor */
+.mcsplit{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:6px}
+#mctab input{font:600 11.5px var(--mono);width:8.2em;text-transform:uppercase;padding:1px 3px}
+#mctab tr.mod td{background:var(--warn-bg)}
+#mcbuild{overflow:auto;border:1px solid var(--line);border-radius:2px;padding:6px 8px;background:var(--panel-alt)}
+#mcbuild .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:2px 6px;margin:4px 0}
+#mcbuild label{font:11px var(--mono);display:flex;gap:4px;align-items:center}
+#mcbuild .out{font:700 13.5px var(--mono);color:var(--accent)}
+
+/* I/O devices */
+#iogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:6px}
+.dev{border:1px solid var(--line);border-radius:2px;padding:6px 8px;background:var(--panel-alt);display:flex;flex-direction:column;gap:4px}
+.dev.ready{border-color:var(--read);background:#fff9f9}
+.dev h5{margin:0;font:600 12px var(--sans);display:flex;gap:6px;align-items:center}
+.dev h5 small{font:500 10px var(--mono);color:var(--mute);margin-left:auto}
+.dev .regs{font:11px var(--mono);color:var(--mute)}
+.lamp{width:9px;height:9px;border-radius:50%;border:1px solid #6b7280;background:#d1d5db;display:inline-block}
+.lamp.on{background:var(--read);border-color:#7f1d1d}
+.bits{display:flex;gap:2px}
+.bits button,.bits span{width:17px;height:19px;padding:0;font:700 10.5px var(--mono);border-radius:1px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line-dark);background:#fff}
+.bits .on{background:#1f2937;color:#fff;border-color:#111827}
+.bits span.on{background:var(--write);color:#fff;border-color:#1b5e20}
+.dev input[type=text]{font-family:var(--mono);width:100%}
+.printer{font:12px/1.3 var(--mono);background:#fff;border:1px solid var(--line);min-height:36px;max-height:76px;overflow:auto;padding:3px 5px;white-space:pre-wrap;word-break:break-all}
+.ssd{font:700 19px var(--mono);letter-spacing:.18em;background:#111;color:#ff3b30;padding:2px 8px;border-radius:2px;display:inline-block}
+canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-rendering:pixelated}
+.numpad{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.numpad button{padding:2px;font-family:var(--mono)}
+
+/* Tools & Reference */
+#tools,#ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;align-content:start}
+#tools .info-box,#ref .info-box{overflow:visible}
+#tools input[type=text]{font-family:var(--mono);width:100%}
+#tools table,#ref table{border-collapse:collapse;font:11.5px var(--mono);width:100%}
+#tools td,#ref td,#ref th{padding:2px 6px;border-bottom:1px solid #e6e9ed;text-align:left;vertical-align:top}
+#ref th{font:700 10px var(--mono);text-transform:uppercase;color:var(--mute)}
+#ref td.s{font-family:var(--sans)}
+
+/* Simple desktop status bar toast & modal */
+#toast{position:fixed;right:12px;bottom:12px;background:#1f2937;color:#fff;padding:6px 12px;border-radius:2px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .15s;max-width:85vw;z-index:20;border:1px solid #111827}
+#toast.on{opacity:1}
+#copybox{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+#copybox .inner{background:var(--panel);border:1px solid var(--line-dark);border-radius:2px;padding:12px;display:flex;flex-direction:column;gap:8px;width:min(680px,100%)}
+#copytext{height:220px;font:12px var(--mono)}
+
+/* Register quick-edit dialog */
+#regdlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+#regdlg .inner{background:var(--panel);border:1px solid var(--line-dark);border-radius:2px;padding:12px;display:flex;flex-direction:column;gap:8px;width:280px}
+
+@media (max-width:1050px){
+  html,body{height:auto}
+  #app{height:auto;grid-template-rows:none}
+  #main{grid-template-columns:1fr}
+  #left,#right{max-height:420px}
+  #center{overflow:visible}
+  #dpwrap{min-height:260px}
+  #explain{grid-template-columns:1fr;flex:none}
+  #dock{height:auto}
+  #dock .scroll{max-height:300px}
+  #status{margin-left:0}
+  .mcsplit{grid-template-columns:1fr}
+  .code-wrap,#hexsrc{min-height:200px}
+}
+</style>
+<link rel="stylesheet" href="shared.css">
+<script src="language.js"></script>
+<script src="review.js"></script>
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <div class="brand"><strong>БЭВМ-NG</strong><span>bcomp-ng</span></div>
+    <div class="ctl" role="toolbar" aria-label="Execution controls">
+      <div class="grp">
+        <button id="bRewind" data-text="reset" title="Return to initial state of loaded program">|◀ Reset</button>
+        <button id="bBackI" data-text="backInstr" title="Step back one instruction (Shift+F8)">◀◀ Instr</button>
+        <button id="bBackT" data-text="backTact" title="Step back one tact (Shift+F7)">◀ Tact</button>
+      </div>
+      <div class="sep"></div>
+      <div class="grp">
+        <button id="bTact" data-text="tact" title="Execute one tact / micro-command (F7)">Tact ▶</button>
+        <button id="bCycle" data-text="cycle" title="Execute to end of current machine cycle (F6)">Cycle ▶</button>
+        <button id="bInstr" data-text="instr" class="primary" title="Execute one instruction (F8)">Instr ▶▶</button>
+      </div>
+      <div class="sep"></div>
+      <div class="grp">
+        <button id="bRun" title="Run until HLT or breakpoint (F5)">Run</button>
+        <select id="speed" title="Run speed" aria-label="Run speed">
+          <option value="tact">1 tact / step</option>
+          <option value="slow">2 instr / s</option>
+          <option value="med" selected>20 instr / s</option>
+          <option value="fast">Max speed</option>
+        </select>
+      </div>
+      <div class="sep"></div>
+      <div class="grp">
+        <button id="bMode" class="mode-btn stop" role="switch" aria-checked="false" title="РАБОТА/ОСТАНОВ switch (F9). In ОСТАНОВ the machine halts after each instruction and ignores interrupts.">ОСТАНОВ</button>
+        <label class="chk" title="ТАКТ mode: console buttons only prepare their micro-program"><input type="checkbox" id="takt"> ТАКТ</label>
+      </div>
+    </div>
+    <nav class="guide-nav">
+      <a href="../#opd" data-text="home">Kr-Trainer</a>
+      <a href="help.html" data-text="help">Emulator guide</a>
+      <label><span data-text="language">Language</span><select id="language"></select></label>
+      <button id="bReview" data-text="review">Explain execution</button>
+    </nav>
+    <div id="status" aria-live="polite"></div>
+  </header>
+
+  <main id="main">
+    <section id="left" class="pane">
+      <nav class="tabs" data-for="left">
+        <button data-tab="prog" data-text="asm" class="on">Assembler</button>
+        <button data-tab="hexl" data-text="hex">Hex</button>
+        <button data-tab="ex" data-text="examples">Examples</button>
+      </nav>
+      <div class="tabbody" id="tab-prog">
+        <div class="code-wrap">
+          <div id="gutter" aria-hidden="true">1</div>
+          <textarea id="src" spellcheck="false" aria-label="Assembler source"></textarea>
+        </div>
+        <div class="row">
+          <button id="bAsm" data-text="assemble" class="primary">Assemble &amp; Load</button>
+          <label class="chk"><input type="checkbox" id="clearFirst" checked> <span data-text="clearMem">Clear memory</span></label>
+        </div>
+        <div id="asmOut" class="msgs"></div>
+      </div>
+      <div class="tabbody hide" id="tab-hexl">
+        <p class="hint" data-text="hexHint"></p>
+        <textarea id="hexsrc" spellcheck="false" aria-label="Hex codes"></textarea>
+        <div class="row">
+          <label class="fld"><span data-text="start">Start address</span> <input id="hexStart" size="4" placeholder="auto" aria-label="Start address (hex)"></label>
+          <button id="bHexLoad" data-text="load" class="primary">Load Hex</button>
+          <label class="chk"><input type="checkbox" id="hexClear" checked> <span data-text="clearMem">Clear memory</span></label>
+        </div>
+        <div id="hexOut" class="msgs"></div>
+      </div>
+      <div class="tabbody hide" id="tab-ex"><div id="exlist"></div></div>
+    </section>
+
+    <section id="center" class="pane">
+      <div id="cycles"></div>
+      <div id="dpwrap"><svg id="dp" viewBox="0 0 800 360" role="img" aria-label="БЭВМ-NG processor data path schematic"></svg></div>
+      <div id="explain">
+        <div class="info-box" id="cardTact"></div>
+        <div class="info-box" id="cardInstr"></div>
+      </div>
+      <div id="oppanel">
+        <div class="op-row">
+          <span class="op-label">Пульт оператора · IR</span>
+          <div id="irbits"></div>
+          <input id="irhex" size="4" maxlength="4" aria-label="Key register IR (hex)">
+          <span style="margin-left:auto" class="row">
+            <select id="regSel" aria-label="Register"></select>
+            <input id="regVal" size="4" placeholder="hex" aria-label="Register value (hex)">
+            <button id="bRegSet" data-text="set">Set</button>
+          </span>
+        </div>
+        <div class="op-btns">
+          <button data-op="setip" title="IR → IP"><span data-text="setip">Ввод адреса</span><small>IR→IP</small></button>
+          <button data-op="write" title="IR → MEM[IP], IP+1"><span data-text="write">Запись</span><small>Write</small></button>
+          <button data-op="read" title="MEM[IP] → DR, IP+1"><span data-text="read">Чтение</span><small>Read</small></button>
+          <button data-op="start" title="Clear registers &amp; run from IP"><span data-text="startRun">Пуск</span><small>Start</small></button>
+          <button data-op="cont" title="Continue execution"><span data-text="continue">Продолжение</span><small>Cont</small></button>
+          <button id="bPower" data-text="power" style="margin-left:auto" title="Clear memory, registers, devices and history (keeps custom microcode)">Power cycle</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="right" class="pane">
+      <div class="phead">
+        <h2>RAM (2048 × 16)</h2>
+        <button id="bGoIp" class="mini" title="Scroll to IP">IP</button>
+        <button id="bGoSp" class="mini" title="Scroll to SP">SP</button>
+        <input id="memGo" size="4" placeholder="addr" aria-label="Go to address (hex)">
+        <label class="chk"><input type="checkbox" id="follow" checked> Follow IP</label>
+      </div>
+      <div id="memwrap"><table id="mem"><thead><tr><th></th><th>Addr</th><th>Code</th><th>Disasm</th><th>Label</th></tr></thead><tbody></tbody></table></div>
+      <div class="footbar"><span>Click code to edit · Click dot for breakpoint</span><span><span style="color:var(--read)">■</span> Read &nbsp;<span style="color:var(--write)">■</span> Write</span></div>
+    </section>
+  </main>
+
+  <section id="dock" class="pane">
+    <nav class="tabs" data-for="dock">
+      <button data-tab="trace" data-text="trace" class="on">Trace (Table 2.2)</button>
+      <button data-tab="micro" data-text="micro">Micro-trace (Table 4.2)</button>
+      <button data-tab="io" data-text="io">I/O Devices (ВУ-0..9)</button>
+      <button data-tab="mc" data-text="mc">Micro-code (Lab 7)</button>
+      <button data-tab="tools" data-text="tools">Tools</button>
+      <button data-tab="ref" data-text="ref">Reference</button>
+      <span class="spacer"></span>
+      <button id="bDock" title="Expand or collapse bottom panel">▲</button>
+    </nav>
+    <div class="tabbody" id="tab-trace">
+      <div class="row">
+        <button id="bCopyTrace" data-text="copy">Copy TSV</button>
+        <button id="bClearTrace" data-text="clear">Clear</button>
+        <span class="hint">One row per executed instruction (Table 2.2 format). Click any row to jump back to that state.</span>
+      </div>
+      <div class="scroll"><table id="trace" class="grid"><thead><tr>
+        <th>Addr</th><th>Code</th><th class="l">Instruction</th><th>IP</th><th>CR</th><th>AR</th><th>DR</th><th>SP</th><th>BR</th><th>AC</th><th>PS</th><th>NZVC</th><th>Cell</th><th>New code</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="tabbody hide" id="tab-micro">
+      <div class="row">
+        <button id="bCopyMicro" data-text="copy">Copy TSV</button>
+        <span class="hint">One row per tact (Tables 4.2 / 4.3). Uses the exact micro-command executed in each tact (last 400 tacts).</span>
+      </div>
+      <div class="scroll"><table id="micro" class="grid"><thead><tr>
+        <th>MP</th><th>MR</th><th class="l">Action</th><th>Mem addr</th><th>Mem value</th><th>IP</th><th>CR</th><th>AR</th><th>DR</th><th>SP</th><th>BR</th><th>AC</th><th>PS</th><th>NZVC</th><th>MP next</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="tabbody hide" id="tab-io"><div id="iogrid"></div></div>
+    <div class="tabbody hide" id="tab-mc">
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="mcNZ" checked> Hide empty cells (&lt; E0)</label>
+        <button id="bMcReset">Reset stock micro-code</button>
+        <button id="bMcCopy">Copy changes</button>
+        <span class="hint">Cells E0–FF are reserved for Lab 7 custom instructions.</span>
+      </div>
+      <div class="mcsplit">
+        <div class="scroll"><table id="mctab" class="grid"><thead><tr><th>Addr</th><th>Micro-command</th><th class="l">Label</th><th class="l">Action</th></tr></thead><tbody></tbody></table></div>
+        <div id="mcbuild"></div>
+      </div>
+    </div>
+    <div class="tabbody hide" id="tab-tools"><div id="tools"></div></div>
+    <div class="tabbody hide" id="tab-ref"><div id="ref"></div></div>
+  </section>
+</div>
+
+<div id="toast" role="status"></div>
+<div id="copybox" class="hide"><div class="inner"><p style="margin:0">Select and copy the text below:</p><textarea id="copytext" aria-label="Text to copy"></textarea><div class="row" style="justify-content:flex-end"><button id="bCopyClose">Close</button></div></div></div>
+<div id="regdlg" class="hide"><div class="inner"><strong id="regdlgTitle">Edit Register</strong><input id="regdlgIn" class="mono" maxlength="4" aria-label="Hex value"><div class="row" style="justify-content:flex-end"><button id="regdlgCancel">Cancel</button><button id="regdlgOk" class="primary">Apply</button></div></div></div>
+
+<dialog id="review" class="multi-review" aria-labelledby="reviewTitle">
+  <header><h2 id="reviewTitle" data-text="review">Explain execution</h2>
+    <form method="dialog"><button data-text="close">Close</button></form>
+  </header>
+  <div id="reviewRows"></div>
+</dialog>
+<script>
+(function(){
+'use strict';
+
+var STOCK_MC=["4000000000","00A0009004","0104009420","0002009001","8109804002","810C404002","810C204002","8078104002","80C2101040","800C404002","800C204002","8157104002","8024084002","0020011002","811C044002","0080009024","0100000000","8114024002","81E0014002","8024101040","8119014002","0001009401","0200000000","0001009201","8024101040","0001009201","0200000000","8024101040","8120024002","81E0014002","0001009028","8024101040","8023014002","0001009020","8028101040","0001009024","8026804002","814A404002","0080009001","0100000000","813C804002","8130404002","812D104002","0010C09811","80C4101040","0020009B11","0010C09220","80C4101040","8137204002","8134104002","0010E09011","80C4101040","8032011040","0010E09411","80C4101040","813A104002","0010E09511","80C4101040","0000E09511","80C4101040","8143204002","81E0104002","0001009201","0220009201","80C4804020","0004009404","80C4101040","8146104002","0010C09001","80C4101040","0020009001","0001009010","0210C09020","80C4101040","8153204002","814E104002","0004009001","80C4101040","0020009001","0001009004","0004009020","0088009208","8055101040","0080009001","0001009010","0200000000","80C4101040","8171084002","8166044002","8161024002","815F014002","80C4041040","0020011002","0004009024","80C4101040","805C041040","80C4101040","8164014002","815C081040","80C4101040","805C081040","80C4101040","816C024002","816A014002","815C011040","80C4101040","805C011040","80C4101040","816F014002","815C021040","80C4101040","805C021040","80C4101040","81E0044002","81E0024002","8176014002","806D081040","806F101040","806F081040","806D101040","81A4084002","8189044002","817D024002","80C4014002","80DE101040","8183014002","8181801002","0010C00000","80C4101040","0010C09210","80C4101040","8186801002","0000200000","80C4101040","8184011040","0000208300","80C4101040","8196024002","8190014002","818E801002","0010E60010","80C4101040","0010F80010","80C4101040","8194801002","0001009010","0010E09011","80C4101040","0010E80010","80C4101040","819C014002","819A801002","0010C11010","80C4101040","0010C06010","80C4101040","81A2801002","81A0401002","0010E09410","80C4101040","0010E09110","80C4101040","0010E09610","80C4101040","81B5044002","0080009008","0100000000","81AE024002","81AC014002","0010C09001","0008009408","80C4101040","0040009001","80AA101040","81B1014002","0004009001","80AA101040","0040009001","0088009408","0100000000","80AF101040","81BB024002","81B9014002","0001009010","8051101040","0001009040","8051101040","81E0014002","0080009008","0100000000","0020009001","0001009010","0210C09020","80C4101040","81C7084002","0400000000","80DE801040","8001401040","0800000000","0088009208","0001009004","0200000000","0088009208","0001009040","0220001002","00A0020020","0100000000","0004009001","0080001420","0100000000","0040009001","8001101040","00BBE00000","80C3101040","0080009004","0104009404","80DE101040","0080009004","0001009080","0204009404","80DE101040","0004009080","4000000000","8001101040"];
+var STOCK_LABELS={"01":"INFETCH","09":"CHKBR","0C":"CHKABS","0D":"ADFETCH","0F":"T10XX","12":"T100X","13":"T1000","14":"T101X","15":"T1010","19":"T1011","1C":"T11XX","1D":"T110X","1E":"T1100","20":"T111X","21":"T1111","23":"T1110","24":"OPFETCH","26":"RDVALUE","28":"EXEC","29":"CMD0XXX","2A":"CMD000X","2B":"AND","2D":"OR","30":"CMD01XX","31":"CMD010X","32":"ADD","34":"ADC","37":"CMD011X","38":"SUB","3A":"CMP","3C":"CMD1XXX","3D":"CMD100X","3E":"LOOP","43":"CMD101X","44":"LD","46":"SWAM","4A":"CMD11XX","4B":"CMD110X","4C":"JUMP","4E":"CALL","51":"PUSHVAL","53":"ST","55":"STORE","57":"BRANCHES","58":"BR0XXX","59":"BR00XX","5A":"BR000X","5B":"BEQ","5C":"BR","5F":"BNE","61":"BR001X","62":"BMI","64":"BPL","66":"BR01XX","67":"BR010X","68":"BCS","6A":"BCC","6C":"BR011X","6D":"BVS","6F":"BVC","71":"BR1XXX","72":"BR10XX","73":"BR100X","74":"BLT","76":"BGE","78":"ADDRLESS","79":"AL0XXX","7A":"AL00XX","7B":"AL000X","7C":"HLT","7D":"AL001X","7E":"AL0010","7F":"CLA","81":"CMA","83":"AL0011","84":"CLC","86":"CMC","89":"AL01XX","8A":"AL010X","8B":"AL0100","8C":"ROL","8E":"ROR","90":"AL0101","91":"ASL","94":"ASR","96":"AL011X","97":"AL0110","98":"SXTB","9A":"SWAB","9C":"AL0111","9D":"AL01110","9E":"INC","A0":"DEC","A2":"NEG","A4":"AL1XXX","A5":"AL10XX","A8":"AL100X","A9":"POP","AA":"INCSP","AC":"POPF","AE":"AL101X","AF":"RET","B1":"IRET","B5":"AL11XX","B6":"AL110X","B7":"PUSH","B9":"PUSHF","BB":"AL111X","BC":"SWAP","C2":"IO","C3":"DOIO","C4":"INT","C7":"IRQ","D4":"START","D6":"READ","D9":"WRITE","DD":"SETIP","DE":"STOP","E0":"RESERVED"};
+
+/* ==================== BCore ==================== */
+var BCore = (function () {
+  var SIGNALS = ['RDDR','RDCR','RDIP','RDSP','RDAC','RDBR','RDPS','RDIR','COMR','COML','PLS1','SORA',
+    'LTOL','LTOH','HTOL','HTOH','SEXT','SHLT','SHL0','SHRT','SHRF','SETC','SETV','STNZ',
+    'WRDR','WRCR','WRIP','WRSP','WRAC','WRBR','WRPS','WRAR','LOAD','STOR','IO','INTS','RSV36','RSV37','HALT','TYPE'];
+  var DR=0,CR=1,IP=2,SP=3,AC=4,BR=5,PS=6,IR=7,AR=8,MP=9,MRL=10,MRH=11,NREG=12;
+  var REGNAMES = ['DR','CR','IP','SP','AC','BR','PS','IR','AR','MP'];
+  var REGWIDTH = { DR:16,CR:16,IP:11,SP:11,AC:16,BR:16,PS:9,IR:16,AR:11,MP:8 };
+
+  var DEVS = [
+    { n:0, addr:0x00, irq:0, kind:'O', adv:false, name:'Timer' },
+    { n:1, addr:0x02, irq:1, kind:'O', adv:false, name:'Output device' },
+    { n:2, addr:0x04, irq:2, kind:'I', adv:false, name:'Input device' },
+    { n:3, addr:0x06, irq:3, kind:'IO', adv:false, name:'Input/output device' },
+    { n:4, addr:0x08, irq:4, kind:'IO', adv:true, name:'I/O device (RW regs)' },
+    { n:5, addr:0x0C, irq:1, kind:'O', adv:false, name:'Text printer' },
+    { n:6, addr:0x10, irq:2, kind:'O', adv:false, name:'Ticker' },
+    { n:7, addr:0x14, irq:3, kind:'O', adv:false, name:'7-segment display' },
+    { n:8, addr:0x18, irq:4, kind:'I', adv:false, name:'Keyboard' },
+    { n:9, addr:0x1C, irq:5, kind:'I', adv:false, name:'Numpad' }
+  ];
+
+  var HIST = 1 << 18;
+
+  function hex(v, n) { var s = (v >>> 0).toString(16).toUpperCase(); while (s.length < n) s = '0' + s; return s; }
+
+  function Machine(stockMc) {
+    this.r = new Int32Array(NREG);
+    this.mem = new Uint16Array(2048);
+    this.mcLo = new Uint32Array(256);
+    this.mcHi = new Uint8Array(256);
+    this.io = new Uint8Array(40);
+    this.iodata = 0; this.ioaddr = 0; this.ioctrl = 0;
+    this.stock = stockMc;
+    this.outLog = [];
+    this.hRegs = new Int32Array(HIST * NREG);
+    this.hMem = new Int32Array(HIST * 2);
+    this.hOut = new Int32Array(HIST);
+    this.hKind = new Uint8Array(HIST);
+    this.hIo = {};
+    this.hEvt = {};
+    this.hLen = 0;
+    this.seq = 0;
+    this.info = null;
+    this.wantInfo = true;
+    this.steps = 0;
+    this.powerOn();
+  }
+
+  Machine.prototype.powerOn = function () {
+    this.r.fill(0); this.mem.fill(0); this.io.fill(0);
+    this.loadStockMicrocode();
+    for (var i = 0; i < DEVS.length; i++) this.io[i * 4 + (DEVS[i].adv ? 3 : 2)] = DEVS[i].irq;
+    this.r[MP] = 0xDF;
+    this.outLog.length = 0;
+    this.hLen = 0; this.seq = 0; this.hIo = {}; this.hEvt = {};
+    this.info = null; this.steps = 0;
+  };
+  Machine.prototype.clearState = function () {
+    this.r.fill(0); this.mem.fill(0); this.io.fill(0);
+    for (var i = 0; i < DEVS.length; i++) this.io[i * 4 + (DEVS[i].adv ? 3 : 2)] = DEVS[i].irq;
+    this.outLog.length = 0;
+    this.r[MP] = 0xDF;
+  };
+  Machine.prototype.snapshot = function () {
+    return { r:this.r.slice(), mem:this.mem.slice(), mcLo:this.mcLo.slice(), mcHi:this.mcHi.slice(), io:this.io.slice(), outLog:this.outLog.slice() };
+  };
+  Machine.prototype.restore = function (s) {
+    this.r.set(s.r); this.mem.set(s.mem); this.mcLo.set(s.mcLo); this.mcHi.set(s.mcHi); this.io.set(s.io);
+    if (s.outLog) this.outLog = s.outLog.slice();
+  };
+  Machine.prototype.loadStockMicrocode = function () {
+    for (var i = 0; i < 256; i++) this.setMc(i, i < this.stock.length ? this.stock[i] : '0');
+  };
+  Machine.prototype.setMc = function (addr, hexStr) {
+    var s = ('0000000000' + hexStr).slice(-10);
+    this.mcHi[addr] = parseInt(s.slice(0, 2), 16);
+    this.mcLo[addr] = parseInt(s.slice(2), 16) >>> 0;
+  };
+  Machine.prototype.getMc = function (addr) { return hex(this.mcHi[addr], 2) + hex(this.mcLo[addr], 8); };
+  Machine.prototype.isStockMc = function (addr) {
+    return this.getMc(addr) === ('0000000000' + (addr < this.stock.length ? this.stock[addr] : '0')).slice(-10);
+  };
+
+  Machine.prototype.irqReq = function () {
+    var io = this.io;
+    for (var i = 0; i < 10; i++) {
+      if (DEVS[i].adv) { if (io[i * 4 + 2] & 0x40) return 1; }
+      else if (io[i * 4 + 1] & 1) return 1;
+    }
+    return 0;
+  };
+  Machine.prototype.irqUpdate = function () {
+    var r = this.r;
+    if (((r[PS] >> 5) & 1) & this.irqReq()) r[PS] |= 0x40; else r[PS] &= ~0x40;
+  };
+  Machine.prototype._ioCall = function () {
+    var c = this.ioctrl, r = this.r, io = this.io;
+    if ((c & 8) && !(c & 0x80)) this.iodata |= r[AC] & 0xFF;
+    if ((c & 4) && (c & 0x80)) { r[AC] = (r[AC] & 0xFF00) | (this.iodata & 0xFF); this._ioNote.in = this.iodata & 0xFF; }
+    if (c & 1) { r[PS] &= ~0x20; this.irqUpdate(); }
+    if (c & 2) { r[PS] |= 0x20; this.irqUpdate(); }
+    if (c & 0x40) r[CR] = (r[CR] & 0xFF00) | (this.ioaddr & 7);
+    if (c & 0xC3) return;
+    for (var i = 0; i < 10; i++) {
+      var d = DEVS[i], w = d.adv ? 2 : 1, b = i * 4;
+      if ((this.ioaddr >> w) !== (d.addr >> w)) continue;
+      var reg = this.ioaddr & ((1 << w) - 1);
+      this._ioNote.dev = i; this._ioNote.reg = reg;
+      if (d.adv) {
+        if (c & 4) { this.iodata |= io[b + reg]; this._rdy(); }
+        if (c & 8) { io[b + reg] = this.iodata & 0xFF; this._out(i, reg, io[b + reg]); if (reg === 2) this.irqUpdate(); this._rdy(); }
+      } else if (reg === 0) {
+        if ((c & 4) && d.kind !== 'O') { this.iodata |= io[b]; io[b + 1] = 0; this.irqUpdate(); this._rdy(); }
+        if ((c & 8) && d.kind !== 'I') { io[b] = this.iodata & 0xFF; this._out(i, 0, io[b]); io[b + 1] = 0; this.irqUpdate(); this._rdy(); }
+      } else {
+        if (c & 4) { this.iodata |= (io[b + 1] & 1) << 6; this._rdy(); }
+        if (c & 8) { io[b + 2] = this.iodata & 7; this._out(i, 1, io[b + 2]); this._rdy(); }
+      }
+    }
+  };
+  Machine.prototype._rdy = function () { this._ioNote.rdy = true; this.ioctrl |= 0x80; this._ioCall(); };
+  Machine.prototype._out = function (dev, reg, val) { this.outLog.push({ dev:dev, reg:reg, val:val }); };
+
+  Machine.prototype.step = function () {
+    var r = this.r, mp = r[MP], lo = this.mcLo[mp], hi = this.mcHi[mp];
+    var slot = this.seq % HIST, base = slot * NREG, k;
+    if (this.hLen === HIST) {
+      var old = this.seq - HIST;
+      if (this.hIo[old]) delete this.hIo[old];
+      if (this.hEvt[old]) delete this.hEvt[old];
+    }
+    for (k = 0; k < NREG; k++) this.hRegs[base + k] = r[k];
+    this.hMem[slot * 2] = -1; this.hOut[slot] = this.outLog.length; this.hKind[slot] = 0;
+    var ioTouched = (hi & 0x0C) && !(hi & 0x80);
+    if (ioTouched) this.hIo[this.seq] = this.io.slice();
+
+    r[MRL] = lo | 0; r[MRH] = hi;
+    var right = 0, left = 0;
+    if (lo & 1) right |= r[DR]; if (lo & 2) right |= r[CR]; if (lo & 4) right |= r[IP]; if (lo & 8) right |= r[SP];
+    if (lo & 16) left |= r[AC]; if (lo & 32) left |= r[BR]; if (lo & 64) left |= r[PS]; if (lo & 128) left |= r[IR];
+    var rc = (lo & 0x100) ? (~right & 0xFFFF) : right;
+    var lc = (lo & 0x200) ? (~left & 0xFFFF) : left;
+    var pls = (lo >>> 10) & 1, alu;
+    if (lo & 0x800) alu = lc & rc;
+    else alu = ((lc + rc + pls) & 0x1FFFF) | (((((lc & 0x7FFF) + (rc & 0x7FFF) + pls) >>> 15) & 1) << 17) | ((r[PS] & 1) << 18);
+    var sw = 0;
+    if (lo & 0x1000) sw |= alu & 0xFF;
+    if (lo & 0x2000) sw |= (alu & 0xFF) << 8;
+    if (lo & 0x4000) sw |= (alu >>> 8) & 0xFF;
+    if (lo & 0x8000) sw |= alu & 0x3FF00;
+    var vv = 0, exp = 0, newmp = 0, halted = false, memR = -1, memW = -1, memOld = 0, ioNote = null;
+    if (hi & 0x80) {
+      vv = (sw & (lo >>> 16) & 0xFF) ? 1 : 0; exp = hi & 1; newmp = (lo >>> 24) & 0xFF;
+    } else {
+      var h = lo >>> 16;
+      if ((h & 1) && (alu & 0x80)) sw |= 0xFF00;
+      if (h & 2) { sw |= ((alu >>> 14) & 1) << 17; sw |= (alu & 0xFFFF) << 1; }
+      if (h & 4) sw |= (alu >>> 18) & 1;
+      if (h & 8) {
+        sw |= (alu >>> 1) & 0x7FFF; sw |= (alu & 1) << 16;
+        var b = (h & 16) ? (alu >>> 18) & 1 : (alu >>> 15) & 1;
+        sw |= (b << 15) | (b << 17);
+      }
+      sw &= 0x3FFFF;
+      var ps = r[PS];
+      if (h & 0x20) ps = (ps & ~1) | ((sw >>> 16) & 1);
+      if (h & 0x40) ps = (ps & ~2) | ((((sw >>> 16) ^ (sw >>> 17)) & 1) << 1);
+      if (h & 0x80) ps = (ps & ~0xC) | ((sw & 0xFFFF) === 0 ? 4 : 0) | (((sw >>> 15) & 1) << 3);
+      r[PS] = ps;
+      if (h & 0x100) r[DR] = sw & 0xFFFF;
+      if (h & 0x200) r[CR] = sw & 0xFFFF;
+      if (h & 0x400) r[IP] = sw & 0x7FF;
+      if (h & 0x800) r[SP] = sw & 0x7FF;
+      if (h & 0x1000) r[AC] = sw & 0xFFFF;
+      if (h & 0x2000) r[BR] = sw & 0xFFFF;
+      if (h & 0x4000) { r[PS] = (r[PS] & ~0x3F) | (sw & 0x3F); this.irqUpdate(); }
+      if (h & 0x8000) r[AR] = sw & 0x7FF;
+      if (hi & 1) { memR = r[AR]; r[DR] = this.mem[memR]; }
+      if (hi & 2) { memW = r[AR]; memOld = this.mem[memW]; this.hMem[slot * 2] = memW; this.hMem[slot * 2 + 1] = memOld; this.mem[memW] = r[DR]; }
+      if (hi & 0x0C) {
+        this.iodata = 0; this.ioaddr = 0; this.ioctrl = 0;
+        ioNote = this._ioNote = { cmd:-1, addr:0, dev:-1, reg:-1, rdy:false, in:-1, irqDev:-1, vec:-1 };
+        if (hi & 4) {
+          this.ioaddr |= r[CR] & 0xFF; ioNote.addr = r[CR] & 0xFF; ioNote.cmd = (r[CR] >> 8) & 7; ioNote.ac = r[AC] & 0xFF;
+          this.ioctrl |= 1 << ((r[CR] >> 8) & 7); this._ioCall();
+        }
+        if (hi & 8) {
+          for (var i = 0; i < 10; i++) {
+            var st = DEVS[i].adv ? (this.io[i * 4 + 2] >> 6) & 1 : this.io[i * 4 + 1] & 1;
+            if (st) {
+              var vec = this.io[i * 4 + (DEVS[i].adv ? 3 : 2)] & 7;
+              this.ioaddr |= vec; ioNote.irqDev = i; ioNote.vec = this.ioaddr & 7;
+              this.ioctrl |= 0x40; this._ioCall();
+              break;
+            }
+          }
+        }
+      }
+      if (hi & 0x40) { r[PS] &= ~0x100; halted = true; this.hKind[slot] = 1; }
+    }
+    r[MP] = (vv === exp && newmp !== 0) ? newmp : (mp + 1) & 0xFF;
+    this.seq++; if (this.hLen < HIST) this.hLen++;
+    this.steps++;
+    this.lastMp = mp; this.lastMemW = memW;
+    if (this.wantInfo) {
+      this.info = {
+        mp:mp, lo:lo, hi:hi, left:left, right:right, lc:lc, rc:rc, alu:alu, sw:sw,
+        cmc:!!(hi & 0x80), vv:vv, exp:exp, target:newmp, taken:(hi & 0x80) ? (vv === exp && newmp !== 0) : false,
+        memR:memR, memW:memW, memOld:memOld, io:ioNote, halted:halted, nextMp:r[MP],
+        before:this.hRegs.slice(base, base + NREG)
+      };
+    }
+    return halted;
+  };
+
+  Machine.prototype.canUndo = function () { return this.hLen > 0; };
+  Machine.prototype.lastKind = function () { return this.hLen ? this.hKind[(this.seq - 1) % HIST] : -1; };
+  Machine.prototype.undo = function () {
+    if (!this.hLen) return false;
+    this.seq--; this.hLen--;
+    var slot = this.seq % HIST, kind = this.hKind[slot], k;
+    if (kind === 2) {
+      var s = this.hEvt[this.seq]; delete this.hEvt[this.seq];
+      this.r.set(s.r); this.mem.set(s.mem); this.mcLo.set(s.mcLo); this.mcHi.set(s.mcHi); this.io.set(s.io);
+      this.outLog = s.outLog ? s.outLog.slice() : this.outLog.slice(0, s.out);
+    } else {
+      var base = slot * NREG;
+      for (k = 0; k < NREG; k++) this.r[k] = this.hRegs[base + k];
+      if (this.hMem[slot * 2] >= 0) this.mem[this.hMem[slot * 2]] = this.hMem[slot * 2 + 1];
+      if (this.hIo[this.seq]) { this.io.set(this.hIo[this.seq]); delete this.hIo[this.seq]; }
+      this.outLog.length = this.hOut[slot];
+      this.steps--;
+    }
+    this.info = null;
+    return true;
+  };
+  Machine.prototype.mark = function (label) {
+    var slot = this.seq % HIST;
+    if (this.hLen === HIST) {
+      var old = this.seq - HIST;
+      if (this.hIo[old]) delete this.hIo[old];
+      if (this.hEvt[old]) delete this.hEvt[old];
+    }
+    this.hKind[slot] = 2;
+    this.hEvt[this.seq] = { r:this.r.slice(), mem:this.mem.slice(), mcLo:this.mcLo.slice(), mcHi:this.mcHi.slice(), io:this.io.slice(), out:this.outLog.length, outLog:this.outLog.slice(), label:label };
+    this.seq++; if (this.hLen < HIST) this.hLen++;
+    this.info = null;
+  };
+  Machine.prototype.eventLabel = function (seq) { return this.hEvt[seq] ? this.hEvt[seq].label : null; };
+  Machine.prototype.histBefore = function (seq) {
+    var slot = seq % HIST;
+    if (this.hKind[slot] === 2) return null;
+    return this.hRegs.subarray(slot * NREG, slot * NREG + NREG);
+  };
+  Machine.prototype.histAfter = function (seq) {
+    if (seq + 1 >= this.seq) return this.r;
+    var slot = (seq + 1) % HIST;
+    if (this.hKind[slot] === 2) return this.hEvt[seq + 1].r;
+    return this.hRegs.subarray(slot * NREG, slot * NREG + NREG);
+  };
+  Machine.prototype.histMemW = function (seq) { return this.hMem[(seq % HIST) * 2]; };
+  Machine.prototype.histKind = function (seq) { return this.hKind[seq % HIST]; };
+  Machine.prototype.oldestSeq = function () { return this.seq - this.hLen; };
+
+  Machine.prototype.devReady = function (i) { return DEVS[i].adv ? (this.io[i * 4 + 2] >> 6) & 1 : this.io[i * 4 + 1] & 1; };
+  Machine.prototype.setReady = function (i) {
+    if (DEVS[i].adv) this.io[i * 4 + 2] |= 0x40; else this.io[i * 4 + 1] = 1;
+    this.irqUpdate();
+  };
+  Machine.prototype.setData = function (i, v) { this.io[i * 4] = v & 0xFF; };
+  Machine.prototype.getData = function (i) { return this.io[i * 4]; };
+  Machine.prototype.reg = function (name) { return this.r[REGNAMES.indexOf(name)]; };
+  Machine.prototype.setReg = function (name, v) {
+    var i = REGNAMES.indexOf(name);
+    if (i >= 0) this.r[i] = v & ((1 << REGWIDTH[name]) - 1);
+  };
+  Machine.prototype.setRunState = function (on) { if (on) this.r[PS] |= 0x80; else this.r[PS] &= ~0x80; };
+  Machine.prototype.runToHalt = function (max) {
+    var n = 0; max = max || 100000;
+    while (n < max) { n++; if (this.step()) break; }
+    return n;
+  };
+  Machine.prototype.loadProgram = function (loadAddr, words, startAddr) {
+    var wi = this.wantInfo; this.wantInfo = false;
+    var seq0 = this.seq, len0 = this.hLen;
+    var con = function (m, label, irv) { m.r[IR] = irv & 0xFFFF; m.r[MP] = label; m.r[PS] |= 0x100; m.runToHalt(); };
+    con(this, 0xDD, loadAddr);
+    for (var i = 0; i < words.length; i++) con(this, 0xD9, words[i]);
+    con(this, 0xDD, startAddr);
+    this.steps -= (this.seq - seq0);
+    this.seq = seq0; this.hLen = len0;
+    this.wantInfo = wi; this.info = null;
+  };
+
+  return {
+    Machine:Machine, SIGNALS:SIGNALS, DEVS:DEVS, REGNAMES:REGNAMES, REGWIDTH:REGWIDTH, hex:hex,
+    R:{ DR:DR,CR:CR,IP:IP,SP:SP,AC:AC,BR:BR,PS:PS,IR:IR,AR:AR,MP:MP,MRL:MRL,MRH:MRH }, HIST:HIST
+  };
+})();
+
+/* ==================== BAsm ==================== */
+var BAsm = (function () {
+  var ADDR = { AND:0x2000,OR:0x3000,ADD:0x4000,ADC:0x5000,SUB:0x6000,CMP:0x7000,LOOP:0x8000,LD:0xA000,SWAM:0xB000,JUMP:0xC000,CALL:0xD000,ST:0xE000 };
+  var NONADDR = {
+    NOP:0x0000,HLT:0x0100,CLA:0x0200,NOT:0x0280,CMA:0x0280,CLC:0x0300,CMC:0x0380,ROL:0x0400,ROR:0x0480,ASL:0x0500,ASR:0x0580,
+    SXTB:0x0600,SWAB:0x0680,INC:0x0700,DEC:0x0740,NEG:0x0780,POP:0x0800,POPF:0x0900,RET:0x0A00,IRET:0x0B00,
+    PUSH:0x0C00,PUSHF:0x0D00,SWAP:0x0E00,DI:0x1000,EI:0x1100
+  };
+  var BRANCH = {
+    BEQ:0xF000,BZS:0xF000,BNE:0xF100,BZC:0xF100,BMI:0xF200,BNS:0xF200,BPL:0xF300,BNC:0xF300,
+    BCS:0xF400,BLO:0xF400,BCC:0xF500,BHIS:0xF500,BVC:0xF600,BLT:0xF800,BGE:0xF900
+  };
+  var IOC = { IN:0x1200,OUT:0x1300,INT:0x1800 };
+  var NAME_RE = /^[A-Za-z_\u0400-\u04FF][A-Za-z0-9_\u0400-\u04FF]*$/;
+  var RESERVED = {};
+  [ADDR,NONADDR,BRANCH,IOC].forEach(function (t) { Object.keys(t).forEach(function (k) { RESERVED[k] = 1; }); });
+  ['BR','ORG','WORD','END','DUP','SP','IP','BVS'].forEach(function (k) { RESERVED[k] = 1; });
+
+  function parseNumber(s) {
+    var m;
+    if ((m = /^(-?)0[xX]([0-9a-fA-F]+)$/.exec(s))) return (m[1] ? -1 : 1) * parseInt(m[2], 16);
+    if ((m = /^(-?)0[dD]([0-9]+)$/.exec(s))) return (m[1] ? -1 : 1) * parseInt(m[2], 10);
+    if (/^-?[0-9]+$/.test(s)) return parseInt(s, 10);
+    if ((m = /^(-?)([0-9][0-9a-fA-F]*)$/.exec(s))) return (m[1] ? -1 : 1) * parseInt(m[2], 16);
+    return null;
+  }
+
+  function assemble(src) {
+    var lines = src.replace(/\r/g, '').split('\n');
+    var errors = [], warnings = [], labels = {}, items = [], addr = 0x10;
+    function err(ln, msg) { errors.push({ line: ln + 1, msg: msg }); }
+    function warn(ln, msg) { warnings.push({ line: ln + 1, msg: msg }); }
+
+    for (var ln = 0; ln < lines.length; ln++) {
+      var text = lines[ln], ci = text.indexOf(';');
+      if (ci >= 0) text = text.slice(0, ci);
+      text = text.trim();
+      if (!text) continue;
+      var m = /^([^\s:,()$#&+\-?]+)\s*:\s*(.*)$/.exec(text);
+      if (m) {
+        var name = m[1];
+        if (!NAME_RE.test(name)) { err(ln, 'Invalid label "' + name + '"'); continue; }
+        if (RESERVED[name.toUpperCase()]) { err(ln, '"' + name + '" is a reserved word'); continue; }
+        if (name.toUpperCase() === 'START') name = 'START';
+        if (labels.hasOwnProperty(name)) err(ln, 'Duplicate label ' + name + ' (line ' + labels[name].line + ')');
+        else labels[name] = { addr: addr, line: ln + 1 };
+        text = m[2].trim();
+        if (!text) continue;
+      }
+      var sp = /^(\S+)\s*(.*)$/.exec(text), op = sp[1].toUpperCase(), rest = sp[2].trim();
+      var glued = /^([A-Za-z]+)([(#$&\-].*)$/.exec(sp[1]);
+      if (glued && !RESERVED[op] && RESERVED[glued[1].toUpperCase()]) { op = glued[1].toUpperCase(); rest = (glued[2] + ' ' + rest).trim(); }
+
+      if (op === 'ORG') {
+        var a = parseNumber(rest);
+        if (a === null) { err(ln, 'ORG requires a number (e.g. ORG 0x10)'); continue; }
+        if (a < 0 || a > 0x7FF) { err(ln, 'ORG address ' + rest + ' out of range 0..0x7FF'); continue; }
+        addr = a; continue;
+      }
+      if (op === 'END') continue;
+      if (op === 'WORD') {
+        var args = splitArgs(rest);
+        if (!args.length) { err(ln, 'WORD requires at least one value'); continue; }
+        for (var i = 0; i < args.length; i++) {
+          var arg = args[i], dm = /^(\S+)\s+DUP\s*\(\s*(.*?)\s*\)$/i.exec(arg), count = 1;
+          if (dm) {
+            count = parseNumber(dm[1]);
+            if (count === null || count < 1) { err(ln, 'Invalid DUP count "' + dm[1] + '"'); continue; }
+            arg = dm[2];
+            if (/DUP/i.test(arg)) { err(ln, 'Nested DUP is not supported'); continue; }
+          }
+          var it = wordValue(arg, ln);
+          if (!it) continue;
+          for (var c = 0; c < count; c++) items.push({ addr: addr++, line: ln + 1, kind: 'word', v: it.v, ref: it.ref, undef: it.undef });
+        }
+        continue;
+      }
+      var item = { addr: addr, line: ln + 1, kind: 'instr', op: op };
+      if (NONADDR.hasOwnProperty(op)) {
+        if (rest) err(ln, op + ' takes no operand');
+        item.v = NONADDR[op];
+      } else if (op === 'BVS') {
+        err(ln, 'bcomp-ng assembler does not recognize BVS. Use "WORD 0xF6xx" or BVC (which bcomp-ng assembles as F6xx = branch if V==1).');
+        continue;
+      } else if (BRANCH.hasOwnProperty(op) || op === 'BR') {
+        if (!NAME_RE.test(rest)) { err(ln, op + ' requires a label'); continue; }
+        item.v = op === 'BR' ? 0xCE00 : BRANCH[op]; item.rel = fixStart(rest);
+        if (op === 'BVC') warn(ln, 'bcomp-ng compatibility: BVC assembles as F6xx (branch if V==1).');
+        if (op === 'BHIS' || op === 'BLO') warn(ln, 'bcomp-ng compatibility: ' + op + ' assembles as ' + (op === 'BHIS' ? 'F5xx (C==0)' : 'F4xx (C==1)') + '; prefer BCS/BCC.');
+      } else if (IOC.hasOwnProperty(op)) {
+        var n = parseNumber(rest);
+        if (n === null) { err(ln, op + ' requires a number'); continue; }
+        if (op === 'INT') { if (n < 0 || n > 7) { err(ln, 'Interrupt vector must be 0..7'); continue; } }
+        else if (n < 0 || n > 0xFF) { err(ln, 'Device register must be 0..0xFF'); continue; }
+        item.v = IOC[op] | n;
+      } else if (ADDR.hasOwnProperty(op)) {
+        var o = operand(rest, ln);
+        if (!o) continue;
+        item.v = ADDR[op] | o.bits; item.rel = o.rel; item.abs = o.abs; item.mode = o.mode;
+      } else {
+        err(ln, 'Unknown instruction "' + sp[1] + '"');
+        continue;
+      }
+      items.push(item); addr++;
+    }
+
+    function fixStart(n) { return n.toUpperCase() === 'START' ? 'START' : n; }
+    function splitArgs(s) {
+      var out = [], depth = 0, cur = '';
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (ch === '(') depth++; else if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+      }
+      if (cur.trim() || out.length) out.push(cur.trim());
+      return out;
+    }
+    function wordValue(arg, ln) {
+      if (arg === '?') return { v: 0, undef: true };
+      if (arg[0] === '$') {
+        var nm = arg.slice(1).trim();
+        if (!NAME_RE.test(nm)) { err(ln, 'Invalid label reference "' + arg + '"'); return null; }
+        return { v: 0, ref: fixStart(nm) };
+      }
+      var n = parseNumber(arg);
+      if (n === null) {
+        if (NAME_RE.test(arg)) err(ln, 'Label in WORD requires $ prefix (e.g. WORD $' + arg + ')');
+        else err(ln, 'Invalid WORD value "' + arg + '"');
+        return null;
+      }
+      if (n > 0xFFFF || n < -0x8000) warn(ln, 'Value ' + arg + ' truncated to 16 bits');
+      return { v: n & 0xFFFF };
+    }
+    function operand(s, ln) {
+      var m, n;
+      if (!s) { err(ln, 'Missing operand'); return null; }
+      if ((m = /^\$\s*(\S+)$/.exec(s))) {
+        if (!NAME_RE.test(m[1])) { err(ln, '$ must be followed by a label'); return null; }
+        return { bits: 0, abs: fixStart(m[1]), mode: 'abs' };
+      }
+      // Fixed: accept (SP), (SP+N), (SP-N), and &N
+      if (/^\(\s*SP\s*\)$/i.test(s)) return { bits: 0xC00, mode: 'sp' };
+      if ((m = /^\(\s*SP\s*([+-])\s*(\S+)\s*\)$/i.exec(s))) {
+        n = parseNumber(m[2]);
+        if (n === null) { err(ln, 'Stack displacement must be a number'); return null; }
+        if (m[1] === '-') n = -n;
+        if (n < -128 || n > 127) { err(ln, 'Stack displacement ' + n + ' out of range -128..127'); return null; }
+        return { bits: 0xC00 | (n & 0xFF), mode: 'sp' };
+      }
+      if ((m = /^&\s*(\S+)$/.exec(s))) {
+        n = parseNumber(m[1]);
+        if (n === null) { err(ln, 'Stack displacement must be a number'); return null; }
+        if (n < -128 || n > 127) { err(ln, 'Stack displacement ' + m[1] + ' out of range -128..127'); return null; }
+        return { bits: 0xC00 | (n & 0xFF), mode: 'sp' };
+      }
+      if ((m = /^\(\s*([^()\s]+)\s*\)\s*\+$/.exec(s))) return nameOp(m[1], 0xA00, 'postinc', ln);
+      if ((m = /^-\s*\(\s*([^()\s]+)\s*\)$/.exec(s))) return nameOp(m[1], 0xB00, 'predec', ln);
+      if ((m = /^\(\s*([^()\s]+)\s*\)$/.exec(s))) return nameOp(m[1], 0x800, 'indirect', ln);
+      if ((m = /^#\s*(\S+)$/.exec(s))) {
+        n = parseNumber(m[1]);
+        if (n === null) { err(ln, 'Immediate value after # must be a number'); return null; }
+        if (n < -128 || n > 255) { err(ln, 'Immediate ' + m[1] + ' out of 8-bit range (-128..255)'); return null; }
+        return { bits: 0xF00 | (n & 0xFF), mode: 'imm' };
+      }
+      n = parseNumber(s);
+      if (n !== null) {
+        if (n < 0 || n > 0x7FF) { err(ln, 'Address ' + s + ' out of range 0..0x7FF'); return null; }
+        return { bits: n, mode: 'abs' };
+      }
+      if (NAME_RE.test(s)) return { bits: 0xE00, rel: fixStart(s), mode: 'rel' };
+      err(ln, 'Invalid operand "' + s + '"');
+      return null;
+    }
+    function nameOp(nm, bits, mode, ln) {
+      if (!NAME_RE.test(nm)) { err(ln, 'Expected label name inside parentheses'); return null; }
+      return { bits: bits, rel: fixStart(nm), mode: mode };
+    }
+
+    var content = {}, lineOf = {}, min = Infinity, max = -1;
+    items.forEach(function (it) {
+      var v = it.v;
+      if (it.addr > 0x7FF) { err(it.line - 1, 'Address 0x' + it.addr.toString(16).toUpperCase() + ' exceeds 0x7FF'); return; }
+      if (it.ref) { if (!labels[it.ref]) err(it.line - 1, 'Undefined label ' + it.ref); else v = labels[it.ref].addr; }
+      if (it.abs) { if (!labels[it.abs]) err(it.line - 1, 'Undefined label ' + it.abs); else v |= labels[it.abs].addr; }
+      if (it.rel) {
+        if (!labels[it.rel]) err(it.line - 1, 'Undefined label ' + it.rel);
+        else {
+          var d = labels[it.rel].addr - (it.addr + 1);
+          if (d < -128 || d > 127) err(it.line - 1, 'Label ' + it.rel + ' out of relative range (' + d + '); use $' + it.rel);
+          else v |= d & 0xFF;
+        }
+      }
+      content[it.addr] = v & 0xFFFF; lineOf[it.addr] = it.line;
+      if (it.addr < min) min = it.addr; if (it.addr > max) max = it.addr;
+    });
+    if (!items.length && !errors.length) errors.push({ line: 1, msg: 'Nothing to assemble' });
+    if (errors.length) return { ok: false, errors: errors, warnings: warnings };
+    var words = [];
+    for (var a2 = min; a2 <= max; a2++) words.push(content.hasOwnProperty(a2) ? content[a2] : 0);
+    var lab = {}; Object.keys(labels).forEach(function (k) { lab[k] = labels[k].addr; });
+    return {
+      ok: true, errors: [], warnings: warnings, load: min, start: labels.START ? labels.START.addr : min, hasStart: !!labels.START,
+      words: words, content: content, labels: lab, lineOf: lineOf, items: items
+    };
+  }
+
+  var ADDR_NAMES = { 2:'AND',3:'OR',4:'ADD',5:'ADC',6:'SUB',7:'CMP',8:'LOOP',10:'LD',11:'SWAM',12:'JUMP',13:'CALL',14:'ST' };
+  var BR_NAMES = ['BEQ','BNE','BMI','BPL','BCS','BCC','BVS','BVC','BLT','BGE'];
+  var NA = {}; Object.keys(NONADDR).forEach(function (k) { if (k !== 'CMA') NA[NONADDR[k]] = k; });
+  function sx8(v) { v &= 0xFF; return v & 0x80 ? v - 256 : v; }
+  function h(v, n) { var s = (v >>> 0).toString(16).toUpperCase(); while (s.length < n) s = '0' + s; return s; }
+
+  function decodeAddrless(w) {
+    var b = function (i) { return (w >> i) & 1; };
+    if (!b(11)) {
+      if (!b(10)) {
+        if (!b(9)) return b(8) ? 'HLT' : 'NOP';
+        if (!b(8)) return b(7) ? 'NOT' : 'CLA';
+        return b(7) ? 'CMC' : 'CLC';
+      }
+      if (!b(9)) { if (!b(8)) return b(7) ? 'ROR' : 'ROL'; return b(7) ? 'ASR' : 'ASL'; }
+      if (!b(8)) return b(7) ? 'SWAB' : 'SXTB';
+      return b(7) ? 'NEG' : (b(6) ? 'DEC' : 'INC');
+    }
+    if (!b(10)) { if (!b(9)) return b(8) ? 'POPF' : 'POP'; return b(8) ? 'IRET' : 'RET'; }
+    if (!b(9)) return b(8) ? 'PUSHF' : 'PUSH';
+    return b(8) ? null : 'SWAP';
+  }
+
+  function disasm(w, addr) {
+    var op = w >> 12, d = { code: w, type: 'data', mnem: '', text: '', valid: false };
+    if (op === 0) {
+      var name = decodeAddrless(w);
+      d.type = 'nonaddr'; d.mnem = name || '???'; d.text = d.mnem; d.valid = !!name; d.exact = NA[w] === name;
+      return d;
+    }
+    if (op === 1) {
+      d.type = 'io';
+      if (w & 0x800) { d.mnem = 'INT'; d.text = 'INT ' + (w & 0xFF); d.vec = w & 7; d.valid = true; return d; }
+      var c = (w >> 8) & 7; d.dev = w & 0xFF;
+      d.mnem = ['DI','EI','IN','OUT'][c] || '???'; d.valid = c < 4;
+      d.text = c < 2 ? d.mnem : c < 4 ? d.mnem + ' ' + (d.dev < 10 ? d.dev : '0x' + h(d.dev, 2)) : '???';
+      return d;
+    }
+    if (op === 15) {
+      d.type = 'branch'; var cc = (w >> 8) & 15;
+      d.mnem = BR_NAMES[cc] || '???'; d.valid = cc < 10; d.disp = sx8(w);
+      if (addr !== undefined) d.target = (addr + 1 + d.disp) & 0x7FF;
+      d.text = d.valid ? d.mnem + ' ' + (addr !== undefined ? '0x' + h(d.target, 3) : 'IP' + (d.disp < 0 ? d.disp : '+' + d.disp)) : '???';
+      return d;
+    }
+    if (op === 9) { d.type = 'addr'; d.mnem = '???'; d.text = '??? (9xxx)'; return d; }
+    d.type = 'addr'; d.mnem = ADDR_NAMES[op]; d.valid = true;
+    if (!(w & 0x800)) { d.mode = 'abs'; d.ea = w & 0x7FF; d.text = d.mnem + ' 0x' + h(d.ea, 3); return d; }
+    var mode = (w >> 8) & 7, off = sx8(w); d.disp = off;
+    var tgt = addr !== undefined ? (addr + 1 + off) & 0x7FF : null, T = tgt !== null ? '0x' + h(tgt, 3) : 'IP' + (off < 0 ? off : '+' + off);
+    d.cell = tgt;
+    switch (mode) {
+      case 0: d.mode = 'indirect'; d.text = d.mnem + ' (' + T + ')'; break;
+      case 2: d.mode = 'postinc'; d.text = d.mnem + ' (' + T + ')+'; break;
+      case 3: d.mode = 'predec'; d.text = d.mnem + ' -(' + T + ')'; break;
+      case 4: d.mode = 'sp'; d.text = d.mnem + ' &' + off; break;
+      case 6: d.mode = 'rel'; d.text = d.mnem + ' ' + T; break;
+      case 7: d.mode = 'imm'; d.text = d.mnem + ' #' + (off < 0 ? '-0x' + h(-off, 2) : '0x' + h(off, 2)); d.imm = off; break;
+      default: d.mode = 'reserved'; d.text = d.mnem + ' ???'; d.valid = false;
+    }
+    return d;
+  }
+
+  return { assemble: assemble, disasm: disasm, parseNumber: parseNumber, sx8: sx8 };
+})();
+
+/* ==================== BExplain ==================== */
+var BExplain = (function () {
+  var H = BCore.hex, S = BCore.SIGNALS;
+  var PSB = ['C','V','Z','N','0','EI','INT','W','P'];
+
+  function signalsOf(lo, hi) {
+    var a = [], i;
+    for (i = 0; i < 32; i++) if ((lo >>> i) & 1) a.push(S[i]);
+    for (i = 0; i < 8; i++) if ((hi >> i) & 1) a.push(S[32 + i]);
+    return a;
+  }
+  function sides(lo) {
+    var L = [], R = [];
+    if (lo & 16) L.push('AC'); if (lo & 32) L.push('BR'); if (lo & 64) L.push('PS'); if (lo & 128) L.push('IR');
+    if (lo & 1) R.push('DR'); if (lo & 2) R.push('CR'); if (lo & 4) R.push('IP'); if (lo & 8) R.push('SP');
+    return { L:L, R:R };
+  }
+  function aluExpr(lo) {
+    var s = sides(lo);
+    function side(regs, com) { if (!regs.length) return com ? '~0' : null; var t = regs.length > 1 ? '(' + regs.join(' | ') + ')' : regs[0]; return (com ? '~' : '') + t; }
+    var l = side(s.L, lo & 0x200), r = side(s.R, lo & 0x100);
+    if (lo & 0x800) return (l || '0') + ' & ' + (r || '0');
+    var t = []; if (l) t.push(l); if (r) t.push(r); if (lo & 0x400) t.push('1');
+    return t.length ? t.join(' + ') : '0';
+  }
+  function commName(lo) {
+    var ltol = lo & 0x1000, ltoh = lo & 0x2000, htol = lo & 0x4000, htoh = lo & 0x8000, h = lo >>> 16;
+    var sext = h & 1, shlt = h & 2, shl0 = h & 4, shrt = h & 8, shrf = h & 16;
+    if (shlt) return shl0 ? 'ROL' : 'SHL';
+    if (shrt) return shrf ? 'ROR' : 'ASR';
+    if (sext && ltol && !htoh && !ltoh && !htol) return 'SXT';
+    if (ltol && htoh && !ltoh && !htol && !sext) return '';
+    if (ltoh && htol && !ltol && !htoh && !sext) return 'SWAB';
+    var n = []; if (ltol) n.push('LTOL'); if (ltoh) n.push('LTOH'); if (htol) n.push('HTOL'); if (htoh) n.push('HTOH'); if (sext) n.push('SEXT');
+    if (shl0 && !shlt) n.push('SHL0');
+    return n.length ? n.join('+') : null;
+  }
+  function decode(lo, hi, labels) {
+    var expr = aluExpr(lo);
+    if (hi & 0x80) {
+      var sel = (lo >>> 16) & 0xFF, addr = (lo >>> 24) & 0xFF, exp = hi & 1, s = sides(lo), regs = s.L.concat(s.R);
+      var lab = (labels && labels[H(addr, 2)]) ? labels[H(addr, 2)] + ' ' : '';
+      var go = 'GOTO ' + lab + '@ ' + H(addr, 2);
+      var ltol = lo & 0x1000, htol = lo & 0x4000;
+      var simple = regs.length === 1 && !(lo & 0xF00) && sel && !(sel & (sel - 1)) && (!!ltol !== !!htol);
+      if (simple) {
+        var bit = Math.round(Math.log(sel) / Math.LN2) + (htol ? 8 : 0);
+        if (regs[0] === 'PS' && bit === 4) return exp ? 'never jumps' : go;
+        return 'if ' + regs[0] + '(' + (regs[0] === 'PS' ? PSB[bit] : bit) + ') = ' + exp + ' then ' + go;
+      }
+      if (!sel) return exp ? 'never jumps' : go;
+      return 'if (' + (ltol ? 'LTOL' : htol ? 'HTOL' : '0') + '(' + expr + ') & ' + H(sel, 2) + ') ' + (exp ? '≠' : '=') + ' 0 then ' + go;
+    }
+    var h = lo >>> 16, dst = [], parts = [];
+    ['DR','CR','IP','SP','AC','BR','PS','AR'].forEach(function (n, i) { if (h & (0x100 << i)) dst.push(n); });
+    if (h & 0x80) dst.push('N','Z'); if (h & 0x40) dst.push('V'); if (h & 0x20) dst.push('C');
+    var cn = commName(lo), val;
+    if (cn === null) val = dst.length ? '0' : null;
+    else if (cn === '') val = expr;
+    else if (cn === 'SXT') val = 'SXT(' + expr + ')';
+    else val = cn + '(' + expr + ')';
+    if (val !== null && dst.length) parts.push(val + ' → ' + dst.join(', '));
+    if (hi & 1) parts.push('MEM(AR) → DR');
+    if (hi & 2) parts.push('DR → MEM(AR)');
+    if (hi & 4) parts.push('IO');
+    if (hi & 8) parts.push('INTS');
+    if (hi & 0x40) parts.push('HALT');
+    return parts.length ? parts.join('; ') : 'NOP';
+  }
+
+  var CYCLES = {
+    IF:'Instruction Fetch', AF:'Address Fetch', OF:'Operand Fetch', EX:'Execution', INT:'Interrupt',
+    START:'Пуск', READ:'Чтение', WRITE:'Запись', SETIP:'Ввод адреса', STOP:'Stopped', CUSTOM:'Custom MC'
+  };
+  function cycleOf(mp) {
+    if (mp >= 0x01 && mp <= 0x0C) return 'IF';
+    if (mp >= 0x0D && mp <= 0x23) return 'AF';
+    if (mp >= 0x24 && mp <= 0x27) return 'OF';
+    if (mp >= 0x28 && mp <= 0xC3) return 'EX';
+    if (mp >= 0xC4 && mp <= 0xD3) return 'INT';
+    if (mp === 0xD4 || mp === 0xD5) return 'START';
+    if (mp >= 0xD6 && mp <= 0xD8) return 'READ';
+    if (mp >= 0xD9 && mp <= 0xDC) return 'WRITE';
+    if (mp === 0xDD) return 'SETIP';
+    if (mp === 0xDE || mp === 0xDF || mp === 0) return 'STOP';
+    return 'CUSTOM';
+  }
+
+  function explain(info, m, labels) {
+    var lo = info.lo, hi = info.hi, out = [], b = info.before, R = BCore.R, r = m.r, s = sides(lo);
+    function val(n) { return b[R[n]]; }
+    function w(n) { return BCore.REGWIDTH[n] > 12 ? 4 : BCore.REGWIDTH[n] > 8 ? 3 : 2; }
+    if (info.cmc) {
+      var regs = s.L.concat(s.R), sel = (lo >>> 16) & 0xFF;
+      var src = regs.length ? regs.map(function (n) { return n + '=' + H(val(n), w(n)); }).join(', ') : '0';
+      out.push('Test ' + src + ' & mask ' + H(sel, 2) + ' (' + ((lo & 0x4000) ? 'hi' : 'lo') + ' byte) → bit = <b>' + info.vv + '</b> (expect ' + info.exp + ') → ' +
+        (info.taken ? 'jump to <b>' + H(info.target, 2) + (labels[H(info.target, 2)] ? ' ' + labels[H(info.target, 2)] : '') + '</b>' : 'next <b>' + H(info.nextMp, 2) + '</b>'));
+      return out;
+    }
+    var h = lo >>> 16;
+    if ((lo & 0xFFFF) || (h & 0xFFFF)) {
+      var op = (lo & 0x800) ? H(info.lc, 4) + ' & ' + H(info.rc, 4) : H(info.lc, 4) + ' + ' + H(info.rc, 4) + ((lo & 0x400) ? ' + 1' : '');
+      if (s.L.length || s.R.length || (lo & 0xF00)) out.push('ALU: ' + op + ' = <b>' + H(info.alu & 0xFFFF, 4) + '</b> → Comm: <b>' + H(info.sw & 0xFFFF, 4) + '</b>');
+      var wr = [];
+      ['DR','CR','IP','SP','AC','BR','PS','AR'].forEach(function (n, i) {
+        if (h & (0x100 << i)) wr.push(n + ': ' + H(val(n), w(n)) + ' → <b>' + H(r[R[n]], w(n)) + '</b>');
+      });
+      if (wr.length && !(hi & 1 && wr.length === 1 && (h & 0x100))) out.push('Write: ' + wr.join(', '));
+      if (h & 0xE0) {
+        var ps = r[R.PS], f = [];
+        if (h & 0x80) f.push('N=' + ((ps >> 3) & 1), 'Z=' + ((ps >> 2) & 1));
+        if (h & 0x40) f.push('V=' + ((ps >> 1) & 1));
+        if (h & 0x20) f.push('C=' + (ps & 1));
+        out.push('Flags: <b>' + f.join(' ') + '</b>');
+      }
+    }
+    if (info.memR >= 0) out.push('MEM[' + H(info.memR, 3) + '] → DR = <b>' + H(r[R.DR], 4) + '</b>');
+    if (info.memW >= 0) out.push('DR → MEM[' + H(info.memW, 3) + '] = <b>' + H(m.mem[info.memW], 4) + '</b> (was ' + H(info.memOld, 4) + ')');
+    if (info.io) {
+      var io = info.io, D = BCore.DEVS;
+      if (io.cmd >= 0) {
+        var nm = ['DI','EI','IN','OUT'][io.cmd] || ('IO#' + io.cmd);
+        if (io.cmd < 2) out.push('Bus: ' + nm);
+        else out.push('Bus: ' + nm + ' #' + H(io.addr, 2) + (io.dev >= 0 ? ' (ВУ-' + io.dev + (io.rdy ? (io.cmd === 2 ? ' → AC.lo=' + H(io.in, 2) : ' ← AC.lo=' + H(io.ac, 2)) : ', no transfer') + ')' : ' (unmapped)'));
+      }
+      if (hi & 8) out.push(io.irqDev >= 0 ? 'INTS → ВУ-' + io.irqDev + ', vector ' + io.vec + ' → CR.lo' : 'INTS (no ready device)');
+    }
+    if (info.halted) out.push('Clock halted (PS.P = 0)');
+    return out;
+  }
+
+  var INSTR = {
+    NOP:['No operation','----'], HLT:['Halt','----'], CLA:['0 → AC','**0-'], NOT:['~AC → AC','**0-'],
+    CLC:['0 → C','---0'], CMC:['~C → C','---*'], ROL:['Rotate left through C','****'], ROR:['Rotate right through C','****'],
+    ASL:['Arithmetic shift left (×2)','****'], ASR:['Arithmetic shift right (÷2)','****'],
+    SXTB:['Sign-extend AC(0..7) → AC','**0-'], SWAB:['Swap bytes of AC','**0-'],
+    INC:['AC + 1 → AC','****'], DEC:['AC − 1 → AC','****'], NEG:['−AC → AC','****'],
+    POP:['(SP)+ → AC','**0-'], POPF:['(SP)+ → PS','****'], RET:['(SP)+ → IP','----'], IRET:['(SP)+ → PS, (SP)+ → IP','****'],
+    PUSH:['AC → −(SP)','----'], PUSHF:['PS → −(SP)','----'], SWAP:['AC ↔ (SP)','**0-'],
+    DI:['Disable interrupts (EI=0)','----'], EI:['Enable interrupts (EI=1)','----'],
+    IN:['Device reg → AC.lo','----'], OUT:['AC.lo → Device reg','----'], INT:['Software interrupt','----'],
+    AND:['M & AC → AC','**0-'], OR:['M | AC → AC','**0-'], ADD:['M + AC → AC','****'], ADC:['M + AC + C → AC','****'],
+    SUB:['AC − M → AC','****'], CMP:['Flags from AC − M','****'], LOOP:['M−1 → M; if M≤0 skip next','----'],
+    LD:['M → AC','**0-'], SWAM:['M ↔ AC','**0-'], JUMP:['M → IP','----'], CALL:['IP → −(SP), M → IP','----'], ST:['AC → M','----'],
+    BEQ:['Branch if Z=1','----'], BNE:['Branch if Z=0','----'], BMI:['Branch if N=1','----'], BPL:['Branch if N=0','----'],
+    BCS:['Branch if C=1','----'], BCC:['Branch if C=0','----'], BVS:['Branch if V=1','----'], BVC:['Branch if V=0','----'],
+    BLT:['Branch if N≠V','----'], BGE:['Branch if N=V','----']
+  };
+  var MODE_TEXT = {
+    abs:'Direct absolute', indirect:'Indirect relative (L)', postinc:'Indirect auto-inc (L)+', predec:'Indirect auto-dec -(L)',
+    sp:'SP-relative &N', rel:'Direct relative L', imm:'Immediate #N'
+  };
+
+  function describe(word, addr, m) {
+    var d = BAsm.disasm(word, addr), out = { d:d, lines:[] }, R = BCore.R;
+    if (!d.valid) { out.lines.push('Data word / unmapped opcode'); return out; }
+    var info = INSTR[d.mnem];
+    if (info) out.lines.push('<b>' + d.mnem + '</b>: ' + info[0]);
+    if (d.type === 'addr') {
+      var ea = null, t = MODE_TEXT[d.mode] || '';
+      if (d.mode === 'abs') ea = d.ea;
+      else if (d.mode === 'rel') { ea = d.cell; t += ' → ' + H(ea, 3); }
+      else if (d.mode === 'indirect') { ea = m.mem[d.cell] & 0x7FF; t += ' · ptr[' + H(d.cell, 3) + ']=' + H(m.mem[d.cell], 4) + ' → ' + H(ea, 3); }
+      else if (d.mode === 'postinc') { ea = m.mem[d.cell] & 0x7FF; t += ' · ptr[' + H(d.cell, 3) + ']=' + H(m.mem[d.cell], 4) + ' → ' + H(ea, 3) + ' (then +1)'; }
+      else if (d.mode === 'predec') { ea = (m.mem[d.cell] - 1) & 0x7FF; t += ' · ptr[' + H(d.cell, 3) + ']=' + H(m.mem[d.cell], 4) + '−1 → ' + H(ea, 3); }
+      else if (d.mode === 'sp') { ea = (m.r[R.SP] + d.disp) & 0x7FF; t += ' · SP+(' + d.disp + ') → ' + H(ea, 3); }
+      else if (d.mode === 'imm') t += ' · val=' + H(d.imm & 0xFFFF, 4);
+      if (t) out.lines.push(t);
+      if (ea !== null && !/^(JUMP|CALL|ST)$/.test(d.mnem)) out.lines.push('MEM[' + H(ea, 3) + '] = <b>' + H(m.mem[ea], 4) + '</b>, AC = <b>' + H(m.r[R.AC], 4) + '</b>');
+    } else if (d.type === 'branch') {
+      var ps = m.r[R.PS];
+      out.lines.push('Target: <b>' + H(d.target, 3) + '</b> · NZVC=' + ((ps>>3)&1) + ((ps>>2)&1) + ((ps>>1)&1) + (ps&1));
+    }
+    if (info) out.flags = info[1];
+    return out;
+  }
+
+  return { decode:decode, signalsOf:signalsOf, cycleOf:cycleOf, CYCLES:CYCLES, explain:explain, describe:describe, INSTR:INSTR, MODE_TEXT:MODE_TEXT, PSB:PSB, sides:sides };
+})();
+
+/* ==================== Examples ==================== */
+var EXAMPLES = [
+  { lab:'Lab 2', title:'Arithmetic: C = 2·A − B + 1 (Table 2.3)', note:'Manual Table 2.3 example.',
+    src:'; Lab 2 (Table 2.3): C = 2*A - B + 1\n        ORG   0x00A\nA:      WORD  0x3BBD\nB:      WORD  0xCF34\nC:      WORD  0x0000\nSTART:  LD    0x00A\n        ASL\n        SUB   0x00B\n        INC\n        ST    0x00C\n        HLT\n' },
+  { lab:'Lab 3', title:'Array sum with (PTR)+ and LOOP', note:'Sums 4 words using auto-increment addressing.',
+    src:'; Lab 3: SUM = ARR[0] + ARR[1] + ARR[2] + ARR[3]\n        ORG   0x020\nARR:    WORD  0x0005, 0xFFFE, 0x0010, 0x0003\nPTR:    WORD  $ARR\nCNT:    WORD  4\nSUM:    WORD  0\nSTART:  CLA\nNEXT:   ADD   (PTR)+\n        LOOP  CNT\n        BR    NEXT\n        ST    SUM\n        HLT\n' },
+  { lab:'Lab 4', title:'Subroutine with stack parameter (&1)', note:'Calls FUNC twice using PUSH / CALL / RET.',
+    src:'; Lab 4: R = F(X) + F(Y), F(x)=3x (x>=0) else -x\n        ORG   0x040\nX:      WORD  0x0007\nY:      WORD  0xFFF0\nR:      WORD  0\nSTART:  CLA\n        LD    X\n        PUSH\n        CALL  $FUNC\n        POP\n        ST    R\n        LD    Y\n        PUSH\n        CALL  $FUNC\n        POP\n        ADD   R\n        ST    R\n        HLT\n\n        ORG   0x060\nFUNC:   LD    &1\n        BMI   NEGV\n        ASL\n        ADD   &1\n        BR    DONE\nNEGV:   NEG\nDONE:   ST    &1\n        RET\n' },
+  { lab:'Lab 5', title:'Async input from ВУ-2 (Table B.14)', note:'Run, open I/O Devices, set ВУ-2 bits and press Готов twice.',
+    src:'; Lab 5 (Table B.14): read 2 bytes from VU-2 (DR#4, SR#5)\n        ORG   0x10\nSTART:  CLA\nS1:     IN    5\n        AND   #0x40\n        BEQ   S1\n        IN    4\n        SWAB\n        ST    RES\nS2:     IN    5\n        AND   #0x40\n        BEQ   S2\n        LD    RES\n        IN    4\n        ST    RES\n        HLT\nRES:    WORD  ?\n' },
+  { lab:'Lab 5', title:'Async string output to printer ВУ-5', note:'Enable ВУ-5 in I/O Devices, then press Run.',
+    src:'; Lab 5: print zero-terminated string on VU-5 (DR#C, SR#D)\n        ORG   0x100\nPTR:    WORD  $TEXT\nTEXT:   WORD  0x48, 0x65, 0x6C, 0x6C, 0x6F, 0x21, 0x00\nSTART:  CLA\nWAIT:   IN    0xD\n        AND   #0x40\n        BEQ   WAIT\n        LD    (PTR)+\n        BEQ   STOP\n        OUT   0xC\n        BR    WAIT\nSTOP:   HLT\n' },
+  { lab:'Lab 6', title:'Interrupts from ВУ-1 & ВУ-3 (Table B.16)', mode:true, note:'Switches to РАБОТА. Press Run, then press Готов on ВУ-1 or ВУ-3.',
+    src:'; Lab 6 (Table B.16): Interrupt-driven I/O\n        ORG   0x0\nV0:     WORD  $DEFAULT, 0x180\nV1:     WORD  $INT1,    0x180\nV2:     WORD  $DEFAULT, 0x180\nV3:     WORD  $INT3,    0x180\nV4:     WORD  $DEFAULT, 0x180\nV5:     WORD  $DEFAULT, 0x180\nV6:     WORD  $DEFAULT, 0x180\nV7:     WORD  $DEFAULT, 0x180\nDEFAULT: IRET\n\n        ORG   0x020\nSTART:  DI\n        CLA\n        OUT   1\n        OUT   5\n        LD    #9\n        OUT   3\n        LD    #0xB\n        OUT   7\n        JUMP  $PROG\nPROG:   EI\n        CLA\nINCLP:  INC\n        BR    INCLP\n\n        ORG   0x03F\nIO3:    WORD  ?\n\n        ORG   0x040\nINT1:   NOP\n        PUSH\n        ASL\n        OUT   2\n        POP\n        IRET\n\n        ORG   0x050\nINT3:   NOP\n        PUSH\n        CLA\n        IN    6\n        ST    $IO3\n        NOP\n        POP\n        IRET\n' },
+  { lab:'Lab 7', title:'Custom instruction 0F00 (Table 4.1)', note:'Loads microcode at BB, F0, F1 and test program.',
+    mc: { BB:'81F0014002', F0:'0010E09210', F1:'80C4101040' },
+    src:'; Lab 7 (Table 4.1): 0F00 -> ~AC -> AC, clear C\n        ORG   0x10\nRES:    WORD  0\nOK:     WORD  0\nSTART:  LD    #0x55\n        WORD  0x0F00\n        ST    RES\n        CMP   EXP\n        BNE   FAIL\n        LD    #1\n        ST    OK\nFAIL:   HLT\nEXP:    WORD  0xFFAA\n' }
+];
+
+/* ==================== Controller & State ==================== */
+var H = BCore.hex, R = BCore.R, DEVS = BCore.DEVS;
+var m = new BCore.Machine(STOCK_MC);
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+var st = {
+  running:false, timer:0, raf:0, runOpts:{}, firstBoundary:true,
+  rows:[], cur:null, traceVer:0,
+  redo:[], loadSeq:0, stepBase:0,
+  bps:{}, labelAt:{}, isData:{}, lineOf:{}, srcLines:[],
+  devOn:{ 5:false, 6:false, 7:false }, charset:'koi8-r', timerOn:true, timerCnt:0, timerLast:0,
+  note:''
+};
+
+function traceStep(halted) {
+  var mp = m.lastMp, r = m.r;
+  if (mp === 0x01) {
+    var b = m.histBefore(m.seq - 1), addr = b[R.IP];
+    st.cur = { kind:'instr', addr:addr, code:m.mem[addr], startSeq:m.seq - 1, memw:[], before:b.slice(0, 10) };
+    if (m.wantInfo) st.cur.desc = BExplain.describe(st.cur.code, addr, m);
+  } else if (mp === 0xC5 && r[R.MP] === 0xC6 && st.cur) {
+    finishRow();
+    st.cur = { kind:'int', addr:-1, code:-1, startSeq:m.seq, memw:[], before:r.slice(0, 10) };
+  }
+  if (m.lastMemW >= 0 && st.cur) st.cur.memw.push({ a:m.lastMemW, v:m.mem[m.lastMemW], seq:m.seq - 1 });
+  if (st.cur && (halted || (r[R.MP] === 0x01 && mp !== 0xDF))) finishRow();
+}
+function finishRow() {
+  var c = st.cur; c.endSeq = m.seq; c.regs = m.r.slice(0, 10);
+  st.rows.push(c); st.cur = null;
+  if (st.rows.length > 3000) { st.rows.splice(0, 1000); st.traceVer++; }
+}
+function traceSync() {
+  var changed = false;
+  for (;;) {
+    if (st.cur && st.cur.startSeq >= m.seq) { st.cur = null; changed = true; }
+    if (!st.cur && st.rows.length && st.rows[st.rows.length - 1].endSeq > m.seq) { st.cur = st.rows.pop(); changed = true; continue; }
+    break;
+  }
+  if (st.cur) { st.cur.memw = st.cur.memw.filter(function (w) { return w.seq < m.seq; }); delete st.cur.endSeq; }
+  if (changed) st.traceVer++;
+}
+
+function syncRedo() {
+  while (st.redo.length && st.redo[st.redo.length - 1].seq === m.seq) {
+    var e = st.redo.pop(); m.mark(e.label); m.restore(e.after);
+  }
+}
+function evt(label, fn, keepRedo) {
+  if (!keepRedo) st.redo.length = 0;
+  m.mark(label); fn();
+}
+function tact() { syncRedo(); var h = m.step(); traceStep(h); return h; }
+function canStepBack() { return m.canUndo() && m.seq > st.loadSeq; }
+function undoOne() {
+  if (!canStepBack()) return false;
+  if (m.lastKind() === 2) {
+    var after = m.snapshot(), label = m.eventLabel(m.seq - 1);
+    m.undo(); st.redo.push({ seq:m.seq, after:after, label:label });
+  } else m.undo();
+  return true;
+}
+function atBoundary() {
+  if (!canStepBack()) return true;
+  var k = m.lastKind();
+  if (k === 1 || k === 2) return true;
+  return m.r[R.MP] === 0x01 && m.histBefore(m.seq - 1)[R.MP] !== 0xDF;
+}
+function haltWhy() {
+  if (m.hLen < 2 || m.histKind(m.seq - 2) === 2) return 'console';
+  var mp = m.histBefore(m.seq - 2)[R.MP];
+  return mp === 0xC4 ? 'step' : mp === 0x7C ? 'hlt' : 'console';
+}
+
+/* Fixed pollDevices: only raises ready flag without fabricating phantom 0x00 output bytes */
+function pollDevices() {
+  syncRedo();
+  [5, 6, 7].forEach(function (d) {
+    if (st.devOn[d] && !m.devReady(d)) {
+      evt('ВУ-' + d + ' ready', function () { m.setReady(d); }, true);
+    }
+  });
+}
+function timerTick() {
+  var dr = m.getData(0);
+  if (st.timerCnt !== 0 && st.timerCnt <= dr) {
+    if (--st.timerCnt === 0) { evt('Timer ВУ-0 fired', function () { m.setReady(0); }, true); st.timerCnt = dr; }
+  } else st.timerCnt = dr;
+}
+
+var MAXT = 4000;
+function stepInstr() {
+  pollDevices();
+  m.r[R.PS] |= 0x100;
+  for (var n = 0; n < MAXT; n++) {
+    var halted = tact();
+    if (halted) return haltWhy();
+    if (m.r[R.MP] === 0x01 && m.lastMp !== 0xDF) return null;
+  }
+  return 'loop';
+}
+function stepCycle() {
+  if (BExplain.cycleOf(m.r[R.MP]) === 'STOP') { pollDevices(); m.r[R.PS] |= 0x100; if (tact()) return; }
+  var c0 = BExplain.cycleOf(m.r[R.MP]);
+  for (var n = 0; n < MAXT; n++) { if (tact()) return; if (BExplain.cycleOf(m.r[R.MP]) !== c0) return; }
+}
+function backTact() { var ok = undoOne(); traceSync(); return ok; }
+function backInstr() {
+  if (!undoOne()) return false;
+  while (canStepBack() && !atBoundary()) undoOne();
+  traceSync(); return true;
+}
+function rewind() { while (undoOne()) {} traceSync(); }
+function goToSeq(seq) {
+  var target = Math.max(seq, st.loadSeq);
+  while (m.seq > target && undoOne()) {}
+  traceSync();
+}
+
+function stopText(why) {
+  if (why === 'hlt') return 'HLT reached at IP = ' + H(m.r[R.IP], 3);
+  if (why === 'loop') return 'Micro-program exceeded ' + MAXT + ' tacts (possible loop in microcode).';
+  return '';
+}
+
+function runStart(opts) {
+  if (st.running) return;
+  st.running = true; st.runOpts = opts || {}; st.firstBoundary = true; st.timerLast = performance.now(); st.note = '';
+  m.r[R.PS] |= 0x100;
+  renderBar(); schedule(0);
+}
+function runStop(msg) {
+  if (!st.running) return;
+  st.running = false; clearTimeout(st.timer); if (st.raf) cancelAnimationFrame(st.raf);
+  m.wantInfo = true; if (msg) { st.note = msg; toast(msg); }
+  render();
+}
+function schedule(ms) {
+  if (ms === 0 && typeof requestAnimationFrame === 'function' && !document.hidden) st.raf = requestAnimationFrame(runSome);
+  else st.timer = setTimeout(runSome, ms || 16);
+}
+function boundaryChecks() {
+  var now = performance.now();
+  if (st.timerOn) { var k = 0; while (now - st.timerLast >= 100 && k++ < 20) { st.timerLast += 100; timerTick(); } if (k >= 20) st.timerLast = now; }
+  pollDevices();
+  if (!st.firstBoundary && st.bps[m.r[R.IP]]) return 'Breakpoint at ' + H(m.r[R.IP], 3);
+  st.firstBoundary = false;
+  return null;
+}
+function runInstr() {
+  var msg = boundaryChecks(); if (msg) return msg;
+  for (var n = 0; n < MAXT; n++) {
+    var halted = tact();
+    if (halted) {
+      var why = haltWhy();
+      if (why === 'step' && !st.runOpts.stopOnStep) { m.r[R.PS] |= 0x100; return null; }
+      return stopText(why) || 'Stopped (ОСТАНОВ)';
+    }
+    if (m.r[R.MP] === 0x01 && m.lastMp !== 0xDF) return null;
+  }
+  return stopText('loop');
+}
+function runSome() {
+  if (!st.running) return;
+  var speed = $('speed').value, msg = null, delay = 0;
+  if (speed === 'tact') {
+    if (atBoundary() || BExplain.cycleOf(m.r[R.MP]) === 'STOP') msg = boundaryChecks();
+    if (!msg) {
+      var halted = tact();
+      if (halted) { var why = haltWhy(); if (why === 'step' && !st.runOpts.stopOnStep) m.r[R.PS] |= 0x100; else msg = stopText(why) || 'Stopped'; }
+    }
+    delay = 260;
+  } else if (speed === 'slow' || speed === 'med') {
+    msg = runInstr(); delay = speed === 'slow' ? 500 : 50;
+  } else {
+    m.wantInfo = false;
+    var t0 = performance.now();
+    do { msg = runInstr(); } while (!msg && performance.now() - t0 < 12);
+    m.wantInfo = true;
+  }
+  if (msg) { runStop(msg); return; }
+  render(true);
+  schedule(delay);
+}
+
+function consoleOp(op) {
+  if (st.running) runStop();
+  var labels = { setip:0xDD, write:0xD9, read:0xD6, start:0xD4 };
+  var names = { setip:'Ввод адреса', write:'Запись', read:'Чтение', start:'Пуск', cont:'Продолжение' };
+  var hold = $('takt').checked;
+  if (op !== 'cont') evt('Console: ' + names[op], function () { m.r[R.MP] = labels[op]; });
+  st.note = '';
+  if (hold) { st.note = names[op] + ' prepared (MP = ' + H(m.r[R.MP], 2) + '). Use Tact ▶.'; render(); return; }
+  if (op === 'start' || op === 'cont') { runStart({ stopOnStep: true }); return; }
+  m.r[R.PS] |= 0x100;
+  for (var n = 0; n < MAXT; n++) if (tact()) break;
+  render();
+}
+
+function loadWords(loadAddr, words, startAddr, clear, label) {
+  if (st.running) runStop();
+  evt(label, function () {
+    if (clear) m.clearState();
+    m.loadProgram(loadAddr, words, startAddr);
+  });
+  st.loadSeq = m.seq;
+  st.rows = []; st.cur = null; st.traceVer++; st.redo = []; st.note = ''; st.stepBase = m.steps;
+}
+
+function updateGutter() {
+  var n = $('src').value.split('\n').length, s = '';
+  for (var i = 1; i <= n; i++) s += i + '\n';
+  $('gutter').textContent = s;
+}
+
+function assembleAndLoad() {
+  var src = $('src').value, res = BAsm.assemble(src), out = $('asmOut');
+  out.innerHTML = '';
+  (res.errors || []).forEach(function (e) { out.appendChild(el('div', 'e', 'Line ' + e.line + ': ' + esc(e.msg))); });
+  (res.warnings || []).forEach(function (e) { out.appendChild(el('div', 'w', 'Line ' + e.line + ': ' + esc(e.msg))); });
+  if (!res.ok) { toast('Assembly failed'); return false; }
+  loadWords(res.load, res.words, res.start, $('clearFirst').checked, 'Program loaded');
+  st.labelAt = {}; st.isData = {}; st.lineOf = res.lineOf; st.srcLines = src.split('\n');
+  Object.keys(res.labels).forEach(function (k) { st.labelAt[res.labels[k]] = k; });
+  res.items.forEach(function (it) { if (it.kind === 'word') st.isData[it.addr] = true; });
+  memForce();
+  out.appendChild(el('div', 'ok', 'Loaded ' + res.words.length + ' words (' + H(res.load, 3) + '–' + H(res.load + res.words.length - 1, 3) + '), IP = ' + H(res.start, 3)));
+  render();
+  return true;
+}
+
+/* Fixed loadHex: validates hexStart and supports 1-4 digit hex words and 1-4 digit addresses */
+function loadHex() {
+  var out = $('hexOut'); out.innerHTML = '';
+  var lines = $('hexsrc').value.split('\n'), cells = {}, addr = null, first = null, errs = [];
+  var startTxt = $('hexStart').value.trim();
+  if (startTxt && !/^[0-9a-fA-F]{1,4}$/.test(startTxt)) {
+    out.appendChild(el('div', 'e', 'Invalid Start address "' + esc(startTxt) + '" (expected hex 0..7FF)'));
+    return;
+  }
+  var parsedStart = startTxt ? parseInt(startTxt, 16) : null;
+  if (parsedStart !== null && parsedStart > 0x7FF) {
+    out.appendChild(el('div', 'e', 'Start address above 7FF'));
+    return;
+  }
+  lines.forEach(function (raw, i) {
+    var ln = raw.replace(/[;#].*$/, '').trim();
+    if (!ln) return;
+    var hasColon = /^[0-9a-fA-F]{1,4}\s*:/.test(ln);
+    ln = ln.replace(/[:,|\t+]/g, ' ').trim();
+    var t = ln.split(/\s+/);
+    if (t.some(function (x) { return !/^[0-9a-fA-F]{1,4}$/.test(x); })) { errs.push('Line ' + (i + 1) + ': invalid hex token'); return; }
+    var a0 = parseInt(t[0], 16);
+    if (hasColon && (a0 > 0x7FF || t.length < 2)) {
+      errs.push('Line ' + (i + 1) + ': expected address 000..7FF followed by a word');
+      return;
+    }
+    if (t.length >= 2 && a0 <= 0x7FF && (hasColon || t.length === 2 || (t[0].length <= 3 && t[1].length === 4))) {
+      addr = a0; t = t.slice(1);
+    } else if (addr === null) {
+      addr = parsedStart !== null ? parsedStart : 0x10;
+    }
+    t.forEach(function (x) {
+      if (first === null) first = addr;
+      if (addr > 0x7FF) { errs.push('Line ' + (i + 1) + ': address above 7FF'); return; }
+      cells[addr++] = parseInt(x, 16);
+    });
+  });
+  var keys = Object.keys(cells).map(Number).sort(function (a, b) { return a - b; });
+  if (!keys.length && !errs.length) errs.push('No hex codes found');
+  if (errs.length) { errs.forEach(function (e) { out.appendChild(el('div', 'e', esc(e))); }); return; }
+  var min = keys[0], max = keys[keys.length - 1], words = [];
+  for (var a = min; a <= max; a++) words.push(cells.hasOwnProperty(a) ? cells[a] : (!$('hexClear').checked ? m.mem[a] : 0));
+  var start = parsedStart !== null ? parsedStart : first;
+  loadWords(min, words, start, $('hexClear').checked, 'Hex loaded');
+  st.labelAt = {}; st.isData = {}; st.lineOf = {}; memForce();
+  out.appendChild(el('div', 'ok', 'Loaded ' + keys.length + ' cells (' + H(min, 3) + '–' + H(max, 3) + '), IP = ' + H(start, 3)));
+  render();
+}
+
+/* ==================== Data Path SVG (Classic Manual Fig B.1 / B.8 Style) ==================== */
+var LREG = ['AC','BR','PS','IR'], RREG = ['DR','CR','IP','SP'], RY = [14,58,102,146], NMEMROW = 12;
+var REGFULL = { AC:'Accumulator',BR:'Buffer register',PS:'Program state',IR:'Input (key) register',DR:'Data register',CR:'Command register',IP:'Instruction pointer',SP:'Stack pointer',AR:'Address register' };
+function digits(n) { return BCore.REGWIDTH[n] > 12 ? 4 : BCore.REGWIDTH[n] > 8 ? 3 : 2; }
+function bin(v, w) { var s = ''; for (var i = w - 1; i >= 0; i--) { s += (v >> i) & 1; if (i % 4 === 0 && i) s += ' '; } return s; }
+function flags(ps) { return ((ps & 8) ? 'N' : '-') + ((ps & 4) ? 'Z' : '-') + ((ps & 2) ? 'V' : '-') + ((ps & 1) ? 'C' : '-'); }
+function nzvc(ps) { return '' + ((ps >> 3) & 1) + ((ps >> 2) & 1) + ((ps >> 1) & 1) + (ps & 1); }
+
+function buildDp() {
+  var s = '<defs>' +
+    '<marker id="arr-g" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="#bcc3cc"/></marker>' +
+    '</defs>';
+  function reg(n, x, y, side) {
+    var tagx = side === 'L' ? x + 126 : x;
+    return '<g class="reg-g" id="g-' + n + '" data-reg="' + n + '"><title>' + REGFULL[n] + ' (' + BCore.REGWIDTH[n] + '-bit) — click to edit</title>' +
+      '<rect class="box" x="' + x + '" y="' + y + '" width="160" height="36" rx="2"/>' +
+      '<rect class="tag" x="' + tagx + '" y="' + y + '" width="34" height="36" rx="1"/>' +
+      '<text class="tagt" x="' + (tagx + 17) + '" y="' + (y + 22) + '" text-anchor="middle">' + n + '</text>' +
+      '<text class="val" id="v-' + n + '" x="' + (side === 'L' ? x + 8 : x + 42) + '" y="' + (y + 16) + '"></text>' +
+      '<text class="bin" id="b-' + n + '" x="' + (side === 'L' ? x + 8 : x + 42) + '" y="' + (y + 30) + '"></text></g>';
+  }
+  function wire(id, d) { return '<path class="wire" id="' + id + '" d="' + d + '"/>'; }
+  s += wire('w-res', 'M270 286 V308 M16 308 H524');
+  s += wire('w-resL', 'M16 308 V32');
+  s += wire('w-resR', 'M524 308 V32');
+  LREG.forEach(function (n, i) { if (n !== 'IR') s += wire('ww-' + n, 'M16 ' + (RY[i] + 18) + ' H40'); });
+  RREG.forEach(function (n, i) { s += wire('ww-' + n, 'M524 ' + (RY[i] + 18) + ' H500'); });
+  s += wire('ww-AR', 'M420 308 V320');
+  s += wire('w-busL', 'M228 32 V198');
+  s += wire('w-busR', 'M312 32 V198');
+  LREG.forEach(function (n, i) { s += wire('wl-' + n, 'M200 ' + (RY[i] + 18) + ' H228'); });
+  RREG.forEach(function (n, i) { s += wire('wl-' + n, 'M340 ' + (RY[i] + 18) + ' H312'); });
+  s += wire('w-alu', 'M270 244 V256');
+  s += wire('w-ma', 'M500 338 H575');
+  s += wire('w-md', 'M420 14 V5 H682 V14');
+  LREG.forEach(function (n, i) { s += reg(n, 40, RY[i], 'L'); });
+  RREG.forEach(function (n, i) { s += reg(n, 340, RY[i], 'R'); });
+  s += reg('AR', 340, 320, 'R');
+  s += '<polygon id="alu" class="op" points="184,198 258,198 270,212 282,198 356,198 324,244 216,244"/>' +
+    '<text class="opname" x="270" y="224">ALU</text><text class="optxt" id="t-alu" x="270" y="239"></text>';
+  s += '<rect id="comm" class="op" x="194" y="256" width="152" height="30" rx="2"/>' +
+    '<text class="opname" x="270" y="268">COMMUTATOR</text><text class="optxt" id="t-comm" x="270" y="281"></text>';
+  ['N','Z','V','C'].forEach(function (f, i) {
+    s += '<rect class="flag" id="f-' + f + '" x="' + (358 + i * 24) + '" y="261" width="20" height="20" rx="1"/>' +
+      '<text class="flagt" id="ft-' + f + '" x="' + (368 + i * 24) + '" y="275">' + f + '</text>';
+  });
+  s += '<text class="cap" x="358" y="294">PS flags (bits 3..0)</text>';
+  s += '<text class="cap" x="22" y="322">Result bus</text>';
+  s += '<text class="cap" x="508" y="332">Addr</text><text class="cap" x="508" y="17">Data bus (RAM ↔ DR)</text>';
+  s += '<rect class="box" x="575" y="14" width="215" height="342" rx="2"/><text class="opname" x="682" y="29">RAM AROUND AR</text>';
+  for (var i = 0; i < NMEMROW; i++) {
+    var y = 34 + i * 26.4;
+    s += '<g class="memrow" id="mr' + i + '"><rect x="580" y="' + y + '" width="205" height="24" rx="1"/>' +
+      '<text class="a" x="587" y="' + (y + 16) + '"></text>' +
+      '<text class="v" x="624" y="' + (y + 16) + '" font-weight="700"></text>' +
+      '<text class="t" x="670" y="' + (y + 16) + '"></text>' +
+      '<text class="mk" x="780" y="' + (y + 15) + '" text-anchor="end"></text></g>';
+  }
+  $('dp').innerHTML = s;
+  $('dp').addEventListener('click', function (e) {
+    var g = e.target.closest('.reg-g');
+    if (g && !st.running) openRegDialog(g.dataset.reg);
+  });
+}
+
+function cls(id, name, on) { var e = $(id); if (e) e.classList.toggle(name, !!on); }
+function txt(id, t) { var e = $(id); if (e && e.textContent !== t) e.textContent = t; }
+function commActive(lo) { return (lo & 0xF000) || ((lo >>> 16) & 0x1F); }
+
+function renderDp() {
+  var r = m.r, info = m.info, lo = info ? info.lo : 0, hi = info ? info.hi : 0, omc = info && !info.cmc, h = omc ? lo >>> 16 : 0;
+  ['AC','BR','PS','IR','DR','CR','IP','SP','AR'].forEach(function (n) {
+    txt('v-' + n, H(r[R[n]], digits(n))); txt('b-' + n, bin(r[R[n]], BCore.REGWIDTH[n]));
+  });
+  var rd = { DR:lo&1, CR:lo&2, IP:lo&4, SP:lo&8, AC:lo&16, BR:lo&32, PS:lo&64, IR:lo&128 };
+  var wr = { DR:(h&0x100)||(omc&&(hi&1)), CR:h&0x200, IP:h&0x400, SP:h&0x800, AC:h&0x1000, BR:h&0x2000, PS:h&0x4000, AR:h&0x8000 };
+  var anyL = 0, anyR = 0, anyW = 0;
+  Object.keys(rd).forEach(function (n) {
+    cls('wl-' + n, 'rd', rd[n]); cls('g-' + n, 'rd', rd[n] && !wr[n]);
+    if (rd[n]) { if (LREG.indexOf(n) >= 0) anyL = 1; else anyR = 1; }
+  });
+  Object.keys(wr).forEach(function (n) {
+    var bus = n === 'DR' ? (h & 0x100) : wr[n];
+    cls('ww-' + n, 'wr', bus); cls('g-' + n, 'wr', wr[n]);
+    if (bus) anyW = 1;
+  });
+  cls('g-AR', 'rd', omc && (hi & 3) && !wr.AR);
+  cls('w-busL', 'rd', anyL); cls('w-busR', 'rd', anyR);
+  var aluOn = info && ((lo & 0xFFF) || anyW || (h & 0xE0));
+  var commOn = info && (info.cmc ? true : (commActive(lo) || anyW || (h & 0xE0)));
+  cls('alu', 'on', aluOn); cls('comm', 'on', commOn); cls('w-alu', 'rd', aluOn && commOn);
+  cls('w-res', 'wr', anyW); cls('w-resL', 'wr', wr.AC || wr.BR || wr.PS); cls('w-resR', 'wr', (h & 0x100) || wr.CR || wr.IP || wr.SP);
+  cls('w-ma', 'mem', omc && (hi & 3));
+  cls('w-md', 'rd', omc && (hi & 1)); cls('w-md', 'wr', omc && (hi & 2));
+  txt('t-alu', aluOn ? H(info.lc, 4) + ((lo & 0x800) ? ' & ' : ' + ') + H(info.rc, 4) + ((lo & 0x400) ? ' + 1' : '') : '');
+  txt('t-comm', commOn ? (info.cmc ? 'bit = ' + info.vv : '→ ' + H(info.sw & 0xFFFF, 4)) : '');
+  var ps = r[R.PS], fb = { N:8, Z:4, V:2, C:1 }, fw = { N:h&0x80, Z:h&0x80, V:h&0x40, C:h&0x20 };
+  ['N','Z','V','C'].forEach(function (f) {
+    cls('f-' + f, 'set', ps & fb[f]); cls('ft-' + f, 'set', ps & fb[f]);
+    cls('f-' + f, 'wr', fw[f] || (h & 0x4000));
+  });
+  var ar = r[R.AR], start = Math.max(0, Math.min(2048 - NMEMROW, ar - 5));
+  for (var i = 0; i < NMEMROW; i++) {
+    var a = start + i, g = $('mr' + i), t = g.children;
+    var cName = 'memrow' + (a === ar ? ' ar' : '') + (info && info.memR === a ? ' acc-r' : '') + (info && info.memW === a ? ' acc-w' : '');
+    g.setAttribute('class', cName);
+    t[1].textContent = H(a, 3);
+    t[2].textContent = H(m.mem[a], 4);
+    t[3].textContent = st.isData[a] ? 'data' : (m.mem[a] ? BAsm.disasm(m.mem[a], a).text.slice(0, 11) : '');
+    t[4].textContent = (a === r[R.IP] ? 'IP ' : '') + (a === r[R.SP] ? 'SP ' : '') + (a === ar ? 'AR' : '');
+  }
+}
+
+/* ==================== Toolbar, Cycles, Cards ==================== */
+function renderBar() {
+  var r = m.r, ps = r[R.PS], run = st.running;
+  $('bRun').textContent = tr(run ? 'pause' : 'run'); $('bRun').classList.toggle('running', run);
+  $('bReview').disabled = run;
+  var backOk = !run && canStepBack();
+  ['bRewind','bBackI','bBackT'].forEach(function (id) { $(id).disabled = !backOk; });
+  ['bTact','bCycle','bInstr'].forEach(function (id) { $(id).disabled = run; });
+  var w = !!(ps & 0x80);
+  $('bMode').setAttribute('aria-checked', w);
+  $('bMode').textContent = tr(w ? 'work' : 'stop');
+  $('bMode').className = 'mode-btn ' + (w ? 'work' : 'stop');
+  var s = '<span class="st-item' + (run ? ' run">RUN' : '">STOP') + '</span>';
+  if (ps & 0x20) s += '<span class="st-item ei" title="Interrupts enabled (PS.EI=1)">EI=1</span>';
+  if (m.irqReq()) s += '<span class="st-item irq">' + ((ps & 0x40) ? 'IRQ' : 'DEV RDY') + '</span>';
+  s += '<span class="st-item">Tact: ' + Math.max(0, m.steps - (st.stepBase || 0)) + '</span>';
+  $('status').innerHTML = s;
+}
+
+var CYC = [['IF','Fetch'],['AF','Address'],['OF','Operand'],['EX','Execute'],['INT','Interrupt']];
+function renderCycles() {
+  var mp = m.r[R.MP], c = BExplain.cycleOf(mp), s = '';
+  CYC.forEach(function (x) { s += '<span class="cyc' + ((c === x[0] || (c === 'CUSTOM' && x[0] === 'EX')) ? ' on' : '') + '">' + tr(x[0]) + '</span>'; });
+  if (CYC.every(function (x) { return x[0] !== c; }) && c !== 'CUSTOM') s += '<span class="cyc on">' + BExplain.CYCLES[c] + '</span>';
+  var lab = STOCK_LABELS[H(mp, 2)];
+  s += '<span class="now"><span>MP <b>' + H(mp, 2) + '</b>' + (lab ? ' (' + lab + ')' : '') + '</span><span>MR <b>' + m.getMc(mp) + '</b></span><span>PS <b>' + H(m.r[R.PS], 3) + '</b> [' + flags(m.r[R.PS]) + ']</span></span>';
+  $('cycles').innerHTML = s;
+}
+
+function mcText(mp) { return BExplain.decode(m.mcLo[mp], m.mcHi[mp], STOCK_LABELS); }
+function renderCards() {
+  var info = m.info, s = '', mp = m.r[R.MP];
+  if (info) {
+    var lab = STOCK_LABELS[H(info.mp, 2)];
+    s += '<h4><span>Last Tact · MP ' + H(info.mp, 2) + (lab ? ' ' + lab : '') + '</span><span>' + H(info.hi, 2) + H(info.lo, 8) + '</span></h4>';
+    s += '<p class="rtl">' + esc(BExplain.decode(info.lo, info.hi, STOCK_LABELS)) + '</p>';
+    s += '<ul>' + BExplain.explain(info, m, STOCK_LABELS).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+    s += '<div class="sig">' + BExplain.signalsOf(info.lo, info.hi).map(function (x) {
+      return '<span class="' + (/^RD|LOAD/.test(x) ? 'rd' : /^WR|^ST|SET|STOR/.test(x) ? 'wr' : '') + '">' + x + '</span>';
+    }).join('') + '</div>';
+  } else {
+    s += '<h4><span>Last Tact</span></h4><p>' + (st.note ? esc(st.note) : 'Ready. Press <b>Instr ▶▶</b> or <b>Tact ▶</b>.') + '</p>';
+  }
+  if (st.note && info) s += '<p class="next">' + esc(st.note) + '</p>';
+  s += '<p class="next">Next: ' + H(mp, 2) + ' · ' + esc(mcText(mp)) + '</p>';
+  $('cardTact').innerHTML = s;
+
+  var c = st.cur, t = '';
+  if (c && c.kind === 'instr') {
+    var d = c.desc || BExplain.describe(c.code, c.addr, m);
+    t += '<h4><span>Executing Instruction</span><span>' + H(c.addr, 3) + ': ' + H(c.code, 4) + '</span></h4>';
+    t += '<p class="rtl">' + esc(d.d.text) + '</p>';
+    t += d.lines.filter(Boolean).map(function (x) { return '<p>' + x + '</p>'; }).join('');
+    if (d.flags) t += '<p class="next">NZVC: ' + d.flags.split('').join(' ') + '</p>';
+  } else if (c && c.kind === 'int') {
+    t += '<h4><span>Interrupt Cycle</span></h4><p>Saving IP and PS to stack; loading vector from 0x00..0x0F.</p>';
+  } else {
+    var last = st.rows[st.rows.length - 1];
+    if (last && last.endSeq === m.seq) {
+      var ch = [];
+      ['AC','DR','CR','BR','IP','SP','AR'].forEach(function (n) { var a = last.before[R[n]], b = last.regs[R[n]]; if (a !== b) ch.push(n + ':' + H(a, digits(n)) + '→<b>' + H(b, digits(n)) + '</b>'); });
+      var pa = last.before[R.PS] & 0xF, pb = last.regs[R.PS] & 0xF; if (pa !== pb) ch.push('NZVC:' + nzvc(pa) + '→<b>' + nzvc(pb) + '</b>');
+      last.memw.forEach(function (w) { ch.push('MEM[' + H(w.a, 3) + ']←<b>' + H(w.v, 4) + '</b>'); });
+      t += '<h4><span>Completed · ' + (last.kind === 'int' ? 'INT' : H(last.addr, 3) + ': ' + esc(BAsm.disasm(last.code, last.addr).text)) + '</span></h4>';
+      t += '<p class="delta">' + (ch.length ? ch.join(' &nbsp; ') : 'No state changes.') + '</p>';
+    }
+    var ip = m.r[R.IP], nd = BExplain.describe(m.mem[ip], ip, m);
+    t += '<h4><span>Next Instruction</span><span>' + H(ip, 3) + ': ' + H(m.mem[ip], 4) + '</span></h4>';
+    t += '<p class="rtl">' + esc(nd.d.text) + '</p>';
+    t += nd.lines.filter(Boolean).map(function (x) { return '<p>' + x + '</p>'; }).join('');
+    if (!(m.r[R.PS] & 0x80) && m.irqReq() && (m.r[R.PS] & 0x20)) t += '<p class="next">Device ready &amp; EI=1, but switch is ОСТАНОВ (interrupts ignored).</p>';
+  }
+  $('cardInstr').innerHTML = t;
+}
+
+/* ==================== Memory Table ==================== */
+var memPrev = new Int32Array(2048).fill(-1), memRows = [], memMark = { ip:-1, ar:-1, sp:-1, chg:[] }, memLab = {};
+function buildMem() {
+  var tb = $('mem').tBodies[0], f = document.createDocumentFragment();
+  for (var a = 0; a < 2048; a++) {
+    var tr = document.createElement('tr'); tr.dataset.a = a;
+    tr.innerHTML = '<td class="bp" title="Toggle breakpoint"></td><td class="a">' + H(a, 3) + '</td><td class="c"></td><td class="i"></td><td class="lb"></td>';
+    f.appendChild(tr); memRows.push(tr);
+  }
+  tb.appendChild(f);
+  tb.addEventListener('click', function (e) {
+    var td = e.target.closest('td'); if (!td) return;
+    var a = +td.parentNode.dataset.a;
+    if (td.classList.contains('bp')) { if (st.bps[a]) delete st.bps[a]; else st.bps[a] = true; td.parentNode.classList.toggle('brk', !!st.bps[a]); }
+    else if (td.classList.contains('c') && !td.querySelector('input')) editCell(td, a);
+  });
+}
+function editCell(td, a) {
+  if (st.running) return;
+  var inp = document.createElement('input'); inp.value = H(m.mem[a], 4); inp.maxLength = 4; inp.setAttribute('aria-label', 'Cell ' + H(a, 3));
+  td.textContent = ''; td.appendChild(inp); inp.select();
+  var done = false;
+  function commit(ok) {
+    if (done) return; done = true;
+    var v = parseInt(inp.value, 16);
+    if (ok && /^[0-9a-fA-F]{1,4}$/.test(inp.value.trim()) && v !== m.mem[a]) evt('MEM[' + H(a, 3) + '] = ' + H(v, 4), function () { m.mem[a] = v; });
+    memPrev[a] = -1; render();
+  }
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') commit(true); else if (e.key === 'Escape') commit(false); });
+  inp.addEventListener('blur', function () { commit(true); });
+}
+function memForce() { memPrev.fill(-1); }
+function renderMem(light) {
+  var mem = m.mem, r = m.r, a, tr;
+  for (a = 0; a < 2048; a++) {
+    var lb = st.labelAt[a] || '';
+    if (mem[a] !== memPrev[a] || memLab[a] !== lb) {
+      tr = memRows[a]; var c = tr.children;
+      if (!c[2].firstElementChild) c[2].textContent = H(mem[a], 4);
+      c[3].textContent = st.isData[a] ? 'data ' + (mem[a] & 0x8000 ? mem[a] - 65536 : mem[a]) : (mem[a] ? BAsm.disasm(mem[a], a).text : '');
+      if (memLab[a] !== lb) { c[4].textContent = lb; memLab[a] = lb; }
+      tr.classList.toggle('z', mem[a] === 0);
+      memPrev[a] = mem[a];
+    }
+  }
+  function mark(key, cl, v) { if (memMark[key] !== v) { if (memMark[key] >= 0) memRows[memMark[key]].classList.remove(cl); memRows[v].classList.add(cl); memMark[key] = v; } }
+  var ipMoved = memMark.ip !== r[R.IP];
+  mark('ip', 'ip', r[R.IP]); mark('ar', 'ar', r[R.AR]); mark('sp', 'sp', r[R.SP]);
+  memMark.chg.forEach(function (x) { memRows[x].classList.remove('chg'); }); memMark.chg = [];
+  var last = st.cur || st.rows[st.rows.length - 1];
+  if (last && (st.cur || last.endSeq === m.seq)) last.memw.forEach(function (w) { memRows[w.a].classList.add('chg'); memMark.chg.push(w.a); });
+  if (ipMoved && $('follow').checked && !light) scrollMem(r[R.IP]);
+}
+function scrollMem(a) {
+  var wrap = $('memwrap'), tr = memRows[a], top = tr.offsetTop, hgt = wrap.clientHeight;
+  if (top < wrap.scrollTop + 40 || top > wrap.scrollTop + hgt - 40) wrap.scrollTop = Math.max(0, top - hgt / 3);
+}
+
+/* ==================== Trace Tables (Fixed microRows using saved MRL/MRH) ==================== */
+var traceDrawn = { ver:-1, n:0 };
+function rowCells(c) {
+  var g = c.regs, mw = {}, order = [];
+  c.memw.forEach(function (w) { if (!(w.a in mw)) order.push(w.a); mw[w.a] = w.v; });
+  var d = c.kind === 'int' ? { text:'interrupt cycle' } : BAsm.disasm(c.code, c.addr);
+  return [c.kind === 'int' ? '—' : H(c.addr, 3), c.kind === 'int' ? '—' : H(c.code, 4), d.text, H(g[R.IP], 3), H(g[R.CR], 4), H(g[R.AR], 3), H(g[R.DR], 4), H(g[R.SP], 3), H(g[R.BR], 4), H(g[R.AC], 4), H(g[R.PS], 3), nzvc(g[R.PS]),
+    order.map(function (a) { return H(a, 3); }).join(' '), order.map(function (a) { return H(mw[a], 4); }).join(' ')];
+}
+function renderTrace() {
+  var tb = $('trace').tBodies[0], rows = st.rows, MAXR = 500;
+  if (traceDrawn.ver !== st.traceVer || rows.length < traceDrawn.n || rows.length - traceDrawn.n > MAXR) { tb.innerHTML = ''; traceDrawn.n = Math.max(0, rows.length - MAXR); traceDrawn.ver = st.traceVer; }
+  var f = document.createDocumentFragment();
+  for (var i = traceDrawn.n; i < rows.length; i++) {
+    var tr = document.createElement('tr'), cells = rowCells(rows[i]); tr.dataset.seq = rows[i].endSeq;
+    if (rows[i].kind === 'int') tr.className = 'int';
+    tr.innerHTML = cells.map(function (x, k) { return '<td' + (k === 2 ? ' class="l"' : k >= 12 && x ? ' class="d"' : '') + '>' + esc(x) + '</td>'; }).join('');
+    f.appendChild(tr);
+  }
+  if (rows.length > traceDrawn.n) {
+    tb.appendChild(f); traceDrawn.n = rows.length;
+    while (tb.rows.length > MAXR) tb.deleteRow(0);
+    var sc = tb.closest('.scroll'); sc.scrollTop = sc.scrollHeight;
+  }
+}
+function traceText() {
+  var head = ['Addr','Code','Instruction','IP','CR','AR','DR','SP','BR','AC','PS','NZVC','Cell','New code'];
+  return [head.join('\t')].concat(st.rows.map(function (c) { return rowCells(c).join('\t'); })).join('\n');
+}
+function microRows() {
+  var out = [], from = Math.max(m.oldestSeq(), st.loadSeq, m.seq - 400);
+  for (var i = from; i < m.seq; i++) {
+    if (m.histKind(i) === 2) { out.push({ evt: m.eventLabel(i) }); continue; }
+    var b = m.histBefore(i), a = m.histAfter(i), mp = b[R.MP];
+    // Fixed: read the actual MRL/MRH executed in tact i rather than current microcode memory
+    var lo = a[R.MRL] >>> 0, hi = a[R.MRH] & 0xFF, ma = '', mv = '';
+    if (!(hi & 0x80)) {
+      if (hi & 2) { ma = H(m.histMemW(i), 3); mv = H(a[R.DR], 4) + ' (W)'; }
+      else if (hi & 1) { ma = H(a[R.AR], 3); mv = H(a[R.DR], 4) + ' (R)'; }
+    }
+    out.push({ c:[H(mp, 2), H(hi, 2) + H(lo, 8), BExplain.decode(lo, hi, STOCK_LABELS), ma, mv, H(a[R.IP], 3), H(a[R.CR], 4), H(a[R.AR], 3), H(a[R.DR], 4), H(a[R.SP], 3), H(a[R.BR], 4), H(a[R.AC], 4), H(a[R.PS], 3), nzvc(a[R.PS]), H(a[R.MP], 2)] });
+  }
+  return out;
+}
+function renderMicro() {
+  var rows = microRows(), s = '';
+  rows.forEach(function (r) {
+    if (r.evt) s += '<tr class="int"><td colspan="15" class="l">' + esc(r.evt) + '</td></tr>';
+    else s += '<tr>' + r.c.map(function (x, k) { return '<td' + (k === 2 ? ' class="l"' : '') + '>' + esc(x) + '</td>'; }).join('') + '</tr>';
+  });
+  var tb = $('micro').tBodies[0]; tb.innerHTML = s;
+  var sc = tb.closest('.scroll'); sc.scrollTop = sc.scrollHeight;
+}
+function microText() {
+  var head = ['MP','MR','Action','Mem addr','Mem value','IP','CR','AR','DR','SP','BR','AC','PS','NZVC','MP next'];
+  return [head.join('\t')].concat(microRows().map(function (r) { return r.evt ? '# ' + r.evt : r.c.join('\t'); })).join('\n');
+}
+
+/* ==================== Operator Panel & Register Dialog ==================== */
+function renderConsole() {
+  var ir = m.r[R.IR], bits = $('irbits').children;
+  for (var i = 0; i < 16; i++) { var on = (ir >> (15 - i)) & 1; bits[i].textContent = on; bits[i].classList.toggle('on', !!on); }
+  if (document.activeElement !== $('irhex')) $('irhex').value = H(ir, 4);
+}
+var editingReg = null;
+function openRegDialog(name) {
+  editingReg = name;
+  $('regdlgTitle').textContent = 'Set ' + name + ' (' + REGFULL[name] + ', ' + BCore.REGWIDTH[name] + '-bit)';
+  $('regdlgIn').value = H(m.reg(name), digits(name));
+  $('regdlg').classList.remove('hide');
+  $('regdlgIn').focus(); $('regdlgIn').select();
+}
+function closeRegDialog(apply) {
+  if (apply && editingReg) {
+    var v = parseInt($('regdlgIn').value.trim(), 16);
+    if (!isNaN(v)) {
+      evt(editingReg + ' = ' + H(v, digits(editingReg)), function () { m.setReg(editingReg, v); if (editingReg === 'PS') m.irqUpdate(); });
+    }
+  }
+  editingReg = null; $('regdlg').classList.add('hide'); render();
+}
+
+/* ==================== I/O Devices (Fixed: reads m.outLog directly) ==================== */
+var CHARSETS = [['koi8-r','KOI8-R'],['windows-1251','Windows-1251'],['ibm866','CP866'],['iso-8859-5','ISO-8859-5']];
+var decoders = {}, encoders = {};
+function decByte(cs, b) { try { if (!decoders[cs]) decoders[cs] = new TextDecoder(cs); return decoders[cs].decode(new Uint8Array([b])); } catch (e) { return String.fromCharCode(b); } }
+function encChar(cs, ch) {
+  if (!encoders[cs]) { var map = {}; for (var b = 0; b < 256; b++) map[decByte(cs, b)] = b; encoders[cs] = map; }
+  var v = encoders[cs][ch]; return v === undefined ? null : v;
+}
+function buildIo() {
+  var g = $('iogrid'), s = '';
+  DEVS.forEach(function (d) {
+    var i = d.n, regs = d.adv ? '#8 #9 #A #B' : 'DR #' + H(d.addr, 1) + ' · SR/MR #' + H(d.addr + 1, 1);
+    s += '<div class="dev" id="dev' + i + '"><h5><span class="lamp" id="lamp' + i + '" title="Ready"></span>ВУ-' + i + ' · ' + d.name + '<small>' + regs + '</small></h5>';
+    s += '<div class="regs" id="dreg' + i + '"></div>';
+    var bitsIn = '<div class="bits" id="din' + i + '">' + [7,6,5,4,3,2,1,0].map(function (b) { return '<button data-b="' + b + '" title="bit ' + b + '">0</button>'; }).join('') + '</div>';
+    var bitsOut = '<div class="bits" id="dout' + i + '">' + [7,6,5,4,3,2,1,0].map(function () { return '<span>0</span>'; }).join('') + '</div>';
+    var rdy = '<button data-rdy="' + i + '">Готов</button>';
+    if (i === 0) s += '<label class="chk"><input type="checkbox" id="timerOn" checked> Count while running (DR × 0.1 s)</label><div class="row"><button data-rdy="0">Fire</button></div>';
+    else if (i === 1) s += bitsOut + '<div class="row">' + rdy + '</div>';
+    else if (i === 2 || i === 3) s += bitsIn + '<div class="row">' + rdy + '</div>';
+    else if (i === 4) s += '<div class="row">' + [0,1,2,3].map(function (k) { return '<label class="fld">#' + H(8 + k, 1) + ' <input id="adv' + k + '" maxlength="2" style="width:2.8em"></label>'; }).join('') + '</div><div class="row">' + rdy + '</div>';
+    else if (i >= 5 && i <= 7) {
+      s += '<label class="chk"><input type="checkbox" data-on="' + i + '"> Auto-ready (device powered on)</label>';
+      if (i === 5) s += '<div class="printer" id="printer"></div>';
+      if (i === 6) s += '<canvas class="ticker" id="ticker" width="192" height="48"></canvas>';
+      if (i === 7) s += '<div><span class="ssd" id="ssd">--------</span></div>';
+    } else if (i === 8) s += '<input type="text" id="kbd" placeholder="Type here (1 key → 1 byte)" aria-label="Keyboard input">';
+    else if (i === 9) s += '<div class="numpad">' + [['7',7],['8',8],['9',9],['/',12],['4',4],['5',5],['6',6],['*',13],['1',1],['2',2],['3',3],['-',10],['0',0],['.',14],['=',15],['+',11]].map(function (k) { return '<button data-num="' + k[1] + '">' + k[0] + '</button>'; }).join('') + '</div>';
+    s += '</div>';
+  });
+  s += '<div class="dev"><h5>Character set</h5><select id="charset" aria-label="Character set">' + CHARSETS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') + '</select><p class="hint">Used by printer ВУ-5 and keyboard ВУ-8.</p></div>';
+  g.innerHTML = s;
+  g.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.rdy !== undefined) { var d = +b.dataset.rdy; evt('Готов ВУ-' + d, function () { m.setReady(d); }); }
+    else if (b.dataset.b !== undefined) { var dv = +b.parentNode.id.slice(3), v = m.getData(dv) ^ (1 << +b.dataset.b); evt('ВУ-' + dv + ' DR=' + H(v, 2), function () { m.setData(dv, v); }); }
+    else if (b.dataset.num !== undefined) { var n = +b.dataset.num; evt('Numpad ' + b.textContent, function () { m.setData(9, n); m.setReady(9); }); }
+    else return;
+    if (!st.running) render(); else renderIo();
+  });
+  g.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset.on) { st.devOn[+t.dataset.on] = t.checked; if (!st.running && t.checked) { pollDevices(); render(); } }
+    else if (t.id === 'timerOn') st.timerOn = t.checked;
+    else if (t.id === 'charset') { st.charset = t.value; renderIo(); }
+    else if (/^adv\d$/.test(t.id)) { var k = +t.id.slice(3), v = parseInt(t.value, 16); if (!isNaN(v)) evt('ВУ-4 #' + H(8 + k, 1) + '=' + H(v & 0xFF, 2), function () { m.io[16 + k] = v & 0xFF; m.irqUpdate(); }); render(); }
+  });
+  $('kbd').addEventListener('input', function (e) {
+    var ch = e.target.value.slice(-1); e.target.value = ''; if (!ch) return;
+    var code = encChar(st.charset, ch);
+    if (code === null) { toast('"' + ch + '" not in ' + st.charset.toUpperCase()); return; }
+    evt('Key "' + ch + '" (' + H(code, 2) + ')', function () { m.setData(8, code); m.setReady(8); });
+    if (!st.running) render(); else renderIo();
+  });
+}
+function renderIo() {
+  var io = m.io;
+  DEVS.forEach(function (d) {
+    var i = d.n, b = i * 4, rdy = m.devReady(i);
+    $('lamp' + i).classList.toggle('on', !!rdy); $('dev' + i).classList.toggle('ready', !!rdy);
+    $('dreg' + i).textContent = d.adv ? 'SR.6=' + rdy + ' · vec=' + (io[b + 3] & 7) : 'DR=' + H(io[b], 2) + ' · RDY=' + (io[b + 1] & 1) + ' · VEC=' + io[b + 2];
+    var setBits = function (id) { var e = $(id); if (!e) return; for (var k = 0; k < 8; k++) { var on = (io[b] >> (7 - k)) & 1; e.children[k].textContent = on; e.children[k].classList.toggle('on', !!on); } };
+    setBits('din' + i); setBits('dout' + i);
+  });
+  for (var k = 0; k < 4; k++) if (document.activeElement !== $('adv' + k)) $('adv' + k).value = H(io[16 + k], 2);
+  // Fixed: derive printer / ticker / 7-segment state from actual CPU writes in m.outLog
+  var text = '', cols = new Uint8Array(32), pos = 0, dig = [-1,-1,-1,-1,-1,-1,-1,-1];
+  m.outLog.forEach(function (e) {
+    if (e.reg !== 0) return;
+    if (e.dev === 5) { if (e.val === 0) text = ''; else if (e.val === 8) text = text.slice(0, -1); else text += decByte(st.charset, e.val); }
+    else if (e.dev === 6) { cols[pos] = e.val; pos = (pos + 1) % 32; }
+    else if (e.dev === 7) { dig[(e.val >> 4) & 7] = e.val & 15; }
+  });
+  $('printer').textContent = text;
+  $('ssd').textContent = dig.slice().reverse().map(function (x) { return x < 0 ? '-' : H(x, 1); }).join('');
+  var cv = $('ticker'), cx = cv.getContext('2d'); cx.clearRect(0, 0, 192, 48);
+  for (var c = 0; c < 32; c++) for (var y = 0; y < 8; y++) { cx.fillStyle = (cols[c] >> y) & 1 ? '#ff3b30' : '#2c2020'; cx.fillRect(c * 6 + 1, y * 6 + 1, 4, 4); }
+}
+
+/* ==================== Micro-code Editor ==================== */
+var mcRows = [], mcShown = -1;
+function buildMc() {
+  var tb = $('mctab').tBodies[0], f = document.createDocumentFragment();
+  for (var a = 0; a < 256; a++) {
+    var tr = document.createElement('tr'); tr.dataset.a = a;
+    tr.innerHTML = '<td>' + H(a, 2) + '</td><td><input maxlength="10" aria-label="MC ' + H(a, 2) + '"></td><td class="l">' + (STOCK_LABELS[H(a, 2)] || '') + '</td><td class="l"></td>';
+    f.appendChild(tr); mcRows.push(tr);
+  }
+  tb.appendChild(f);
+  tb.addEventListener('change', function (e) {
+    var inp = e.target, a = +inp.closest('tr').dataset.a, v = inp.value.trim();
+    if (!/^[0-9a-fA-F]{1,10}$/.test(v)) { toast('Micro-command must be 1..10 hex digits'); inp.value = m.getMc(a); return; }
+    evt('MC[' + H(a, 2) + '] = ' + ('0000000000' + v.toUpperCase()).slice(-10), function () { m.setMc(a, v); });
+    mcShown = -1; render();
+  });
+  var s = '<div style="font:700 10.5px var(--mono);text-transform:uppercase;color:var(--mute);margin-bottom:4px">Micro-command builder</div><div class="out" id="mcbHex">0000000000</div><div class="next" id="mcbTxt"></div><div class="sgrid">';
+  BCore.SIGNALS.forEach(function (n, i) { if (i === 36 || i === 37) return; s += '<label title="bit ' + i + '"><input type="checkbox" data-bit="' + i + '">' + n + '</label>'; });
+  s += '</div><div class="row"><label class="fld">Goto <input id="mcbAddr" maxlength="2" style="width:2.8em"></label><label class="fld">Mask <input id="mcbMask" maxlength="2" style="width:2.8em"></label><label class="fld">Eq <select id="mcbCmp"><option>0</option><option>1</option></select></label></div>' +
+    '<div class="row" style="margin-top:4px"><label class="fld">Hex <input id="mcbIn" maxlength="10" style="width:8.2em"></label><label class="fld">Cell <input id="mcbCell" maxlength="2" style="width:2.8em" value="E0"></label><button id="mcbWrite">Write</button></div>';
+  $('mcbuild').innerHTML = s;
+  var mb = $('mcbuild');
+  function bits() { var lo = 0, hi = 0; mb.querySelectorAll('input[data-bit]').forEach(function (c) { var b = +c.dataset.bit; if (c.checked) { if (b < 32) lo = (lo | (1 << b)) >>> 0; else hi |= 1 << (b - 32); } }); return [lo, hi]; }
+  function show(lo, hi) { $('mcbHex').textContent = H(hi, 2) + H(lo, 8); $('mcbTxt').textContent = BExplain.decode(lo, hi, STOCK_LABELS); if (document.activeElement !== $('mcbIn')) $('mcbIn').value = H(hi, 2) + H(lo, 8); }
+  function setBits(lo, hi) { mb.querySelectorAll('input[data-bit]').forEach(function (c) { var b = +c.dataset.bit; c.checked = !!(b < 32 ? (lo >>> b) & 1 : (hi >> (b - 32)) & 1); }); show(lo, hi); }
+  mb.addEventListener('change', function (e) {
+    var t = e.target, x = bits(), lo = x[0], hi = x[1];
+    if (t.id === 'mcbAddr' || t.id === 'mcbMask' || t.id === 'mcbCmp') {
+      var ad = parseInt($('mcbAddr').value || '0', 16) & 0xFF, mk = parseInt($('mcbMask').value || '0', 16) & 0xFF;
+      lo = ((lo & 0xFFFF) | (mk << 16) | (ad << 24)) >>> 0; hi = (hi & ~1) | (+$('mcbCmp').value); setBits(lo, hi);
+    } else if (t.id === 'mcbIn') {
+      var v = ('0000000000' + t.value.trim()).slice(-10); if (!/^[0-9a-fA-F]{10}$/.test(v)) return;
+      setBits(parseInt(v.slice(2), 16) >>> 0, parseInt(v.slice(0, 2), 16));
+    } else show(lo, hi);
+  });
+  $('mcbWrite').addEventListener('click', function () {
+    var a = parseInt($('mcbCell').value, 16), x = bits();
+    if (isNaN(a) || a < 0 || a > 255) { toast('Cell must be 00..FF'); return; }
+    var v = H(x[1], 2) + H(x[0], 8);
+    evt('MC[' + H(a, 2) + '] = ' + v, function () { m.setMc(a, v); }); mcShown = -1; render(); toast('MC[' + H(a, 2) + '] = ' + v);
+  });
+  show(0, 0);
+}
+function renderMc() {
+  var hide = $('mcNZ').checked, mp = m.r[R.MP];
+  for (var a = 0; a < 256; a++) {
+    var tr = mcRows[a], v = m.getMc(a), inp = tr.children[1].firstChild;
+    if (inp.dataset.v !== v) { inp.dataset.v = v; if (document.activeElement !== inp) inp.value = v; tr.children[3].textContent = BExplain.decode(m.mcLo[a], m.mcHi[a], STOCK_LABELS); tr.classList.toggle('mod', !m.isStockMc(a)); }
+    tr.classList.toggle('hide', hide && v === '0000000000' && a < 0xE0);
+    tr.classList.toggle('cur', a === mp);
+  }
+  if (mcShown !== mp && !st.running) { mcShown = mp; var sc = $('mctab').closest('.scroll'), row = mcRows[mp]; if (!row.classList.contains('hide')) { var top = row.offsetTop; if (top < sc.scrollTop + 30 || top > sc.scrollTop + sc.clientHeight - 40) sc.scrollTop = Math.max(0, top - sc.clientHeight / 2); } }
+}
+function mcChangesText() {
+  var out = [];
+  for (var a = 0; a < 256; a++) if (!m.isStockMc(a)) out.push(H(a, 2) + '\t' + m.getMc(a) + '\t' + BExplain.decode(m.mcLo[a], m.mcHi[a], STOCK_LABELS));
+  return out.length ? 'Addr\tMicro-command\tAction\n' + out.join('\n') : '';
+}
+
+/* ==================== Tools & Reference ==================== */
+function parseNum(s) {
+  s = s.trim().replace(/_/g, ''); if (!s) return null;
+  var neg = s[0] === '-'; if (neg) s = s.slice(1);
+  var v = /^0x[0-9a-f]+$/i.test(s) ? parseInt(s.slice(2), 16) : /^0b[01]+$/i.test(s) ? parseInt(s.slice(2), 2) : /^[0-9]+$/.test(s) ? parseInt(s, 10) : /^[0-9a-f]+h$/i.test(s) ? parseInt(s, 16) : NaN;
+  return isNaN(v) ? null : (neg ? -v : v);
+}
+function sgn(v) { return v & 0x8000 ? v - 65536 : v; }
+function buildTools() {
+  $('tools').innerHTML =
+    '<div class="info-box"><h4><span>16-bit Number Converter</span></h4><input type="text" id="tnum" value="-709"><table id="tnumOut"></table></div>' +
+    '<div class="info-box"><h4><span>16-bit Addition &amp; Flags</span></h4><div class="row"><input type="text" id="tx" value="31681" style="width:7.5em"> + <input type="text" id="ty" value="13825" style="width:7.5em"></div><table id="taddOut"></table></div>' +
+    '<div class="info-box"><h4><span>Text → WORD Codes</span></h4><input type="text" id="tstr" value="ДА"><div class="row" style="margin:4px 0"><select id="tenc">' + CHARSETS.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') + '<option value="utf-8">UTF-8</option><option value="utf-16be">UTF-16 BE</option><option value="utf-16le">UTF-16 LE</option></select><button id="tcopy">Copy WORD</button></div><table id="tstrOut"></table></div>';
+  function num() {
+    var v = parseNum($('tnum').value), o = $('tnumOut');
+    if (v === null) { o.innerHTML = '<tr><td>Invalid number</td></tr>'; return; }
+    var w = v & 0xFFFF;
+    o.innerHTML = '<tr><td>Hex</td><td>' + H(w, 4) + '</td></tr><tr><td>Bin</td><td>' + bin(w, 16) + '</td></tr><tr><td>Unsigned</td><td>' + w + '</td></tr><tr><td>Signed</td><td>' + sgn(w) + '</td></tr>';
+  }
+  function add() {
+    var x = parseNum($('tx').value), y = parseNum($('ty').value), o = $('taddOut');
+    if (x === null || y === null) { o.innerHTML = '<tr><td>Enter two numbers</td></tr>'; return; }
+    x &= 0xFFFF; y &= 0xFFFF; var s = x + y, r = s & 0xFFFF, c = s >> 16, c14 = ((x & 0x7FFF) + (y & 0x7FFF)) >> 15, v = c ^ c14;
+    o.innerHTML = '<tr><td>X</td><td>' + H(x, 4) + '</td><td>' + bin(x, 16) + '</td></tr><tr><td>Y</td><td>' + H(y, 4) + '</td><td>' + bin(y, 16) + '</td></tr><tr><td>R</td><td>' + H(r, 4) + '</td><td>' + bin(r, 16) + '</td></tr>' +
+      '<tr><td>Flags</td><td colspan="2">N=' + (r >> 15) + ' Z=' + (r === 0 ? 1 : 0) + ' V=' + v + ' C=' + c + '</td></tr>';
+  }
+  function bytesOf() {
+    var t = $('tstr').value, e = $('tenc').value, out = [], i;
+    if (e === 'utf-8') out = Array.prototype.slice.call(new TextEncoder().encode(t));
+    else if (e === 'utf-16be' || e === 'utf-16le') for (i = 0; i < t.length; i++) { var cc = t.charCodeAt(i); if (e === 'utf-16be') out.push(cc >> 8, cc & 255); else out.push(cc & 255, cc >> 8); }
+    else for (i = 0; i < t.length; i++) { var b = encChar(e, t[i]); out.push(b === null ? 0x3F : b); }
+    return out;
+  }
+  function wordLine() { var b = bytesOf(), w = []; for (var i = 0; i < b.length; i += 2) w.push('0x' + H(((b[i] << 8) | (b[i + 1] || 0)), 4)); return 'WORD ' + w.join(', '); }
+  function str() {
+    var b = bytesOf();
+    $('tstrOut').innerHTML = '<tr><td>Bytes</td><td>' + b.map(function (x) { return H(x, 2); }).join(' ') + '</td></tr><tr><td>1/cell</td><td>WORD ' + b.map(function (x) { return '0x' + H(x, 2); }).join(', ') + '</td></tr><tr><td>2/cell</td><td>' + wordLine() + '</td></tr>';
+  }
+  $('tnum').addEventListener('input', num); $('tx').addEventListener('input', add); $('ty').addEventListener('input', add);
+  $('tstr').addEventListener('input', str); $('tenc').addEventListener('change', str);
+  $('tcopy').addEventListener('click', function () { copyText(wordLine(), 'WORD line'); });
+  num(); add(); str();
+}
+
+function buildRef() {
+  var I = BExplain.INSTR, rows = [
+    ['0000','NOP'],['0100','HLT'],['0200','CLA'],['0280','NOT'],['0300','CLC'],['0380','CMC'],['0400','ROL'],['0480','ROR'],['0500','ASL'],['0580','ASR'],['0600','SXTB'],['0680','SWAB'],
+    ['0700','INC'],['0740','DEC'],['0780','NEG'],['0800','POP'],['0900','POPF'],['0A00','RET'],['0B00','IRET'],['0C00','PUSH'],['0D00','PUSHF'],['0E00','SWAP'],
+    ['1000','DI'],['1100','EI'],['12XX','IN'],['13XX','OUT'],['18XX','INT'],
+    ['2XXX','AND'],['3XXX','OR'],['4XXX','ADD'],['5XXX','ADC'],['6XXX','SUB'],['7XXX','CMP'],['8XXX','LOOP'],['AXXX','LD'],['BXXX','SWAM'],['CXXX','JUMP'],['DXXX','CALL'],['EXXX','ST'],
+    ['F0XX','BEQ'],['F1XX','BNE'],['F2XX','BMI'],['F3XX','BPL'],['F4XX','BCS'],['F5XX','BCC'],['F6XX','BVS'],['F7XX','BVC'],['F8XX','BLT'],['F9XX','BGE']];
+  var s = '';
+  s += '<div class="info-box"><h4><span>Instruction Set (Table B.3)</span></h4><table><tr><th>Code</th><th>Mnem</th><th>NZVC</th><th>Operation</th></tr>' +
+    rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + I[r[1]][1] + '</td><td class="s">' + I[r[1]][0] + '</td></tr>'; }).join('') + '</table></div>';
+  s += '<div class="info-box"><h4><span>Addressing Modes (Fig B.10)</span></h4><table><tr><th>Syntax</th><th>Bits 11–8</th><th>Mode</th></tr>' +
+    [['0x15 / $L','0xxx','abs'],['L','1110','rel'],['(L)','1000','indirect'],['(L)+','1010','postinc'],['-(L)','1011','predec'],['&N / (SP±N)','1100','sp'],['#N','1111','imm']]
+      .map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="s">' + BExplain.MODE_TEXT[r[2]] + '</td></tr>'; }).join('') + '</table>' +
+    '<h4 style="margin-top:8px"><span>PS Bits (Table B.20)</span></h4><table>' +
+    [['0','C','Carry'],['1','V','Overflow'],['2','Z','Zero'],['3','N','Negative'],['4','0','Const 0'],['5','EI','Interrupts enabled'],['6','INT','IRQ pending'],['7','W','1=РАБОТА, 0=ОСТАНОВ'],['8','P','Running']]
+      .map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="s">' + r[2] + '</td></tr>'; }).join('') + '</table>' +
+    '<h4 style="margin-top:8px"><span>Shortcuts</span></h4><table>' +
+    [['F5','Run / Pause'],['F6','Step Cycle'],['F7 / Shift+F7','Step / Back Tact'],['F8 / Shift+F8','Step / Back Instr'],['F9','Toggle РАБОТА/ОСТАНОВ']]
+      .map(function (r) { return '<tr><td>' + r[0] + '</td><td class="s">' + r[1] + '</td></tr>'; }).join('') + '</table></div>';
+  s += '<div class="info-box"><h4><span>Device Registers (Table B.12)</span></h4><table><tr><th>Device</th><th>Registers</th><th>Vec</th></tr>' +
+    DEVS.map(function (d) { return '<tr><td class="s">ВУ-' + d.n + ' ' + d.name + '</td><td>' + (d.adv ? '#8 #9 DR, #A SR, #B MR' : '#' + H(d.addr, 1) + ' DR, #' + H(d.addr + 1, 1) + ' SR/MR') + '</td><td>' + d.irq + '</td></tr>'; }).join('') + '</table></div>';
+  $('ref').innerHTML = s;
+}
+
+/* ==================== Helpers & Wiring ==================== */
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, 2800); }
+function copyText(text, what) {
+  function execFallback() {
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) toast((what || 'Text') + ' copied');
+    else { $('copytext').value = text; $('copybox').classList.remove('hide'); $('copytext').select(); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast((what || 'Text') + ' copied'); }, execFallback);
+  } else execFallback();
+}
+
+var dockTab = 'trace', leftTab = 'prog';
+function render(light) {
+  renderBar(); renderCycles(); renderDp(); renderConsole(); renderMem(light);
+  if (!light || $('speed').value !== 'fast') renderCards();
+  if (dockTab === 'trace') { if (!(light && $('speed').value === 'fast')) renderTrace(); }
+  else if (dockTab === 'micro' && !light) renderMicro();
+  else if (dockTab === 'io') renderIo();
+  else if (dockTab === 'mc') renderMc();
+}
+function setTab(group, name) {
+  document.querySelectorAll('.tabs[data-for="' + group + '"] button[data-tab]').forEach(function (b) {
+    var on = b.dataset.tab === name; b.classList.toggle('on', on); $('tab-' + b.dataset.tab).classList.toggle('hide', !on);
+  });
+  if (group === 'dock') dockTab = name; else leftTab = name;
+  render();
+}
+function act(fn) { return function () { if (st.running) return; st.note = ''; var why = fn(); if (typeof why === 'string') { var t = stopText(why); if (t) { st.note = t; toast(t); } } render(); }; }
+function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function loadExample(i) {
+  var ex = EXAMPLES[i];
+  if (st.running) runStop();
+  $('src').value = ex.src; updateGutter(); save('bevm.src', ex.src);
+  if (ex.mc) evt('Example micro-code loaded', function () { Object.keys(ex.mc).forEach(function (k) { m.setMc(parseInt(k, 16), ex.mc[k]); }); });
+  $('clearFirst').checked = true;
+  assembleAndLoad();
+  if (ex.mode) m.setRunState(true);
+  setTab('left', 'prog');
+  st.note = ex.note; mcShown = -1; render(); toast(ex.lab + ' loaded');
+}
+
+function init() {
+  buildDp(); buildMem(); buildIo(); buildMc(); buildTools(); buildRef();
+  var ir = $('irbits');
+  for (var i = 0; i < 16; i++) { var b = document.createElement('button'); b.dataset.i = 15 - i; b.title = 'bit ' + (15 - i); b.textContent = '0'; ir.appendChild(b); }
+  ir.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || st.running) return; var v = m.r[R.IR] ^ (1 << +b.dataset.i); evt('IR=' + H(v, 4), function () { m.r[R.IR] = v; }); render(); });
+  $('irhex').addEventListener('change', function (e) { var v = parseInt(e.target.value, 16); if (isNaN(v) || st.running) return; evt('IR=' + H(v & 0xFFFF, 4), function () { m.r[R.IR] = v & 0xFFFF; }); render(); });
+  BCore.REGNAMES.forEach(function (n) { var o = document.createElement('option'); o.textContent = n; $('regSel').appendChild(o); });
+  $('bRegSet').addEventListener('click', function () {
+    var n = $('regSel').value, v = parseInt($('regVal').value, 16); if (isNaN(v) || st.running) { toast('Enter a hex value'); return; }
+    evt(n + '=' + H(v, 4), function () { m.setReg(n, v); if (n === 'PS') m.irqUpdate(); }); render();
+  });
+  $('regdlgOk').addEventListener('click', function () { closeRegDialog(true); });
+  $('regdlgCancel').addEventListener('click', function () { closeRegDialog(false); });
+  $('regdlgIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') closeRegDialog(true); else if (e.key === 'Escape') closeRegDialog(false); });
+
+  document.querySelectorAll('.tabs').forEach(function (nav) { nav.addEventListener('click', function (e) { var b = e.target.closest('button[data-tab]'); if (b) setTab(nav.dataset.for, b.dataset.tab); }); });
+  $('bTact').addEventListener('click', act(function () { tact(); }));
+  $('bCycle').addEventListener('click', act(stepCycle));
+  $('bInstr').addEventListener('click', act(stepInstr));
+  $('bBackT').addEventListener('click', act(backTact));
+  $('bBackI').addEventListener('click', act(backInstr));
+  $('bRewind').addEventListener('click', act(rewind));
+  $('bRun').addEventListener('click', function () { if (st.running) runStop('Paused'); else runStart(); });
+  $('bMode').addEventListener('click', function () { var on = !(m.r[R.PS] & 0x80); evt('Mode ' + (on ? 'РАБОТА' : 'ОСТАНОВ'), function () { m.setRunState(on); }); render(); });
+  $('bAsm').addEventListener('click', assembleAndLoad);
+  $('bHexLoad').addEventListener('click', loadHex);
+  $('src').addEventListener('input', function () { updateGutter(); save('bevm.src', $('src').value); });
+  $('src').addEventListener('scroll', function () { $('gutter').scrollTop = $('src').scrollTop; });
+  $('hexsrc').addEventListener('input', function () { save('bevm.hex', $('hexsrc').value); });
+  $('src').addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') { e.preventDefault(); var t = e.target, s = t.selectionStart; t.value = t.value.slice(0, s) + '\t' + t.value.slice(t.selectionEnd); t.selectionStart = t.selectionEnd = s + 1; updateGutter(); }
+  });
+  document.querySelector('.op-btns').addEventListener('click', function (e) { var b = e.target.closest('button[data-op]'); if (b) consoleOp(b.dataset.op); });
+  $('bPower').addEventListener('click', function () {
+    if (st.running) runStop();
+    var mc = m.snapshot(); m.powerOn(); m.mcLo.set(mc.mcLo); m.mcHi.set(mc.mcHi);
+    st.rows = []; st.cur = null; st.traceVer++; st.redo = []; st.labelAt = {}; st.isData = {}; st.lineOf = {}; st.loadSeq = 0; st.stepBase = 0; st.note = 'Power cycled.';
+    memForce(); render();
+  });
+  $('memGo').addEventListener('change', function (e) { var a = parseInt(e.target.value, 16); if (!isNaN(a) && a >= 0 && a < 2048) scrollMem(a); });
+  $('bGoIp').addEventListener('click', function () { scrollMem(m.r[R.IP]); });
+  $('bGoSp').addEventListener('click', function () { scrollMem(m.r[R.SP]); });
+  $('bCopyTrace').addEventListener('click', function () { copyText(traceText(), 'Trace table'); });
+  $('bClearTrace').addEventListener('click', function () { st.rows = []; st.traceVer++; render(); });
+  $('bCopyMicro').addEventListener('click', function () { copyText(microText(), 'Micro-trace'); });
+  $('trace').tBodies[0].addEventListener('click', function (e) {
+    var tr = e.target.closest('tr'); if (!tr || st.running) return;
+    var seq = +tr.dataset.seq;
+    if (seq < Math.max(m.oldestSeq(), st.loadSeq)) { toast('Cannot jump before program load'); return; }
+    goToSeq(seq); st.note = 'Jumped to trace row.'; render();
+  });
+  $('mcNZ').addEventListener('change', function () { mcShown = -1; renderMc(); });
+  $('bMcReset').addEventListener('click', function () { evt('Reset stock MC', function () { m.loadStockMicrocode(); }); mcShown = -1; render(); toast('Stock micro-code restored'); });
+  $('bMcCopy').addEventListener('click', function () { var t = mcChangesText(); if (t) copyText(t, 'MC changes'); else toast('No micro-code changes'); });
+  $('bDock').addEventListener('click', function () { var d = $('dock'); d.classList.toggle('tall'); $('bDock').textContent = d.classList.contains('tall') ? '▼' : '▲'; });
+  $('bCopyClose').addEventListener('click', function () { $('copybox').classList.add('hide'); });
+
+  var ex = $('exlist');
+  EXAMPLES.forEach(function (e, i) { var b = document.createElement('button'); b.dataset.i = i; b.innerHTML = '<span class="lab">' + e.lab + '</span><b>' + esc(e.title) + '</b><span>' + esc(e.note) + '</span>'; ex.appendChild(b); });
+  ex.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) loadExample(+b.dataset.i); });
+  document.addEventListener('keydown', function (e) {
+    var map = { F5:'bRun', F6:'bCycle', F7:e.shiftKey ? 'bBackT' : 'bTact', F8:e.shiftKey ? 'bBackI' : 'bInstr', F9:'bMode' };
+    if (map[e.key]) { e.preventDefault(); var b = $(map[e.key]); if (!b.disabled) b.click(); }
+  });
+
+  var saved = load('bevm.src'), hx = load('bevm.hex');
+  $('hexsrc').value = hx || '00A 3BBD\n00B CF34\n00C 0000\n00D A00A\n00E 0500\n00F 600B\n010 0700\n011 E00C\n012 0100\n';
+  if (!hx) $('hexStart').value = '00D';
+  $('src').value = saved || EXAMPLES[0].src;
+  updateGutter();
+  assembleAndLoad();
+  render();
+}
+init();
+var review = installReview(m, st, BCore, BAsm, BExplain, H);
+setupLanguage(function () {
+  render();
+  if (review.dialog.open) review.render();
+});
+window.BEVM = { m:m, st:st };
+})();
+</script>
+</body>
+</html>
