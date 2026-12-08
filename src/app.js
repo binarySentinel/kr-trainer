@@ -86,6 +86,54 @@ function homeTabs(current) {
   </nav>`;
 }
 
+function renderLabDefence() {
+  let locale;
+  try { locale = localStorage.getItem('bevm.locale'); } catch {}
+  if (!Object.hasOwn(LAB_DEFENCE_LANGUAGES, locale)) locale = 'ru';
+
+  const section = document.getElementById('labDefence');
+  const russianLabels = ['Язык', 'Подготовка к защите по ОПД', 'Лабораторная №',
+    'Вопросы и ответы к защите лабораторной работы №', LAB_DEFENCE[0][1],
+    'Вопросы и ответы появятся ближе к защите.'];
+
+  function update(language) {
+    const translation = LAB_DEFENCE_TRANSLATIONS[language]?.split('\n');
+    const [label, heading, lab, qaHeading, topic, notice] = translation
+      ? translation[0].split('|') : russianLabels;
+    const questions = translation ? translation.slice(1).map(pair => pair.split('|')) : LAB_DEFENCE[0][2];
+    const openQuestions = Array.from(section.querySelectorAll('details'), item => item.open);
+    const labName = number => language === 'ru' ? lab + number : lab + ' ' + number;
+
+    section.lang = language;
+    section.dir = language === 'ar' ? 'rtl' : 'ltr';
+    section.innerHTML = `<div class="lab-defence-heading">
+      <h2>${esc(heading)}</h2>
+      <label>${esc(label)}
+        <select id="labDefenceLanguage">${Object.entries(LAB_DEFENCE_LANGUAGES).map(([code, name]) =>
+          `<option value="${code}" lang="${code}"${code === language ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>
+      </label>
+    </div>
+    <nav class="lab-defence-nav" aria-label="${esc(heading)}">
+      ${LAB_DEFENCE.map(([number]) => `<a class="btn" href="#labs/defence-${number}">${esc(labName(number))}</a>`).join('')}
+    </nav>
+    ${LAB_DEFENCE.map(([number]) => `<section class="course lab-defence" id="defence-${number}">
+      ${number === 2 ? `<h2>${esc(qaHeading)}${language === 'ru' ? '' : ' '}${number}</h2>
+        <p class="lede">${esc(topic)}</p>
+        ${questions.map(([question, answer], i) => `<details${openQuestions[i] ? ' open' : ''}><summary>${esc(question)}</summary><p dir="auto">${esc(answer)}</p></details>`).join('')}`
+        : `<h2>${esc(labName(number))}</h2><p>${esc(notice)}</p>`}
+    </section>`).join('')}`;
+
+    const selector = document.getElementById('labDefenceLanguage');
+    selector.onchange = () => {
+      try { localStorage.setItem('bevm.locale', selector.value); } catch {}
+      update(selector.value);
+      document.getElementById('labDefenceLanguage').focus({ preventScroll: true });
+    };
+  }
+
+  update(locale);
+}
+
 function renderLabs() {
   stopTimer(); bar.hidden = true; document.body.className = ''; main.onclick = main.onkeydown = null;
   main.innerHTML = `<section class="band">
@@ -96,17 +144,10 @@ function renderLabs() {
       <div class="c-info"><h3>БЭВМ-NG</h3><p>Загрузка программы в HEX или на ассемблере, пошаговое выполнение и разбор трассы.</p></div>
       <div class="c-start"><a class="btn" href="emulator/help.html">Инструкция</a><a class="btn primary" href="emulator/">Открыть эмулятор</a></div>
     </div>
-    <h2>Подготовка к защите по ОПД</h2>
-    <nav class="lab-defence-nav" aria-label="Вопросы по лабораторным">
-      ${LAB_DEFENCE.map(([number]) => `<a class="btn" href="#labs/defence-${number}">Лабораторная №${number}</a>`).join('')}
-    </nav>
-    ${LAB_DEFENCE.map(([number, topic, questions]) => `<section class="course lab-defence" id="defence-${number}">
-      <h2>${questions.length ? 'Вопросы и ответы к защите лабораторной работы' : 'Подготовка к защите лабораторной работы'} №${number}</h2>
-      <p class="lede">${esc(topic)}</p>
-      ${questions.length ? questions.map(([question, answer]) => `<details><summary>${esc(question)}</summary><p>${esc(answer)}</p></details>`).join('') : '<p>Вопросы и ответы появятся ближе к защите.</p>'}
-    </section>`).join('')}
+    <div id="labDefence"></div>
     <p><a href="https://se.ifmo.ru/courses/csbasics#labs">Задания и методические указания ИТМО</a></p>
   </section>`;
+  renderLabDefence();
   const anchor = /^#labs\/(defence-[2-7])$/.exec(location.hash);
   if (anchor) document.getElementById(anchor[1]).scrollIntoView();
   else window.scrollTo(0, 0);
