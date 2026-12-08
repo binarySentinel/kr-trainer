@@ -91,19 +91,19 @@ function renderLabs() {
   main.innerHTML = `<section class="band">
     ${homeTabs('labs')}
     <h1>Подготовка к лабораторным работам</h1>
+    <h2>Эмулятор</h2>
     <div class="course">
-      <div class="c-info"><h2>Эмулятор БЭВМ-NG</h2><p>Загрузка программы в HEX или на ассемблере, пошаговое выполнение и разбор трассы.</p></div>
+      <div class="c-info"><h3>БЭВМ-NG</h3><p>Загрузка программы в HEX или на ассемблере, пошаговое выполнение и разбор трассы.</p></div>
       <div class="c-start"><a class="btn" href="emulator/help.html">Инструкция</a><a class="btn primary" href="emulator/">Открыть эмулятор</a></div>
     </div>
     <h2>Подготовка к защите по ОПД</h2>
-    <p>Нажмите на вопрос, чтобы открыть ответ. Блок №2 включает темы из обсуждения защиты. Блоки №3–7 содержат тренировочные вопросы по темам лабораторных.</p>
     <nav class="lab-defence-nav" aria-label="Вопросы по лабораторным">
       ${LAB_DEFENCE.map(([number]) => `<a class="btn" href="#labs/defence-${number}">Лабораторная №${number}</a>`).join('')}
     </nav>
     ${LAB_DEFENCE.map(([number, topic, questions]) => `<section class="course lab-defence" id="defence-${number}">
-      <h2>Вопросы и ответы к защите лабораторной работы №${number}</h2>
+      <h2>${questions.length ? 'Вопросы и ответы к защите лабораторной работы' : 'Подготовка к защите лабораторной работы'} №${number}</h2>
       <p class="lede">${esc(topic)}</p>
-      ${questions.map(([question, answer]) => `<details><summary>${esc(question)}</summary><p>${esc(answer)}</p></details>`).join('')}
+      ${questions.length ? questions.map(([question, answer]) => `<details><summary>${esc(question)}</summary><p>${esc(answer)}</p></details>`).join('') : '<p>Вопросы и ответы появятся ближе к защите.</p>'}
     </section>`).join('')}
     <p><a href="https://se.ifmo.ru/courses/csbasics#labs">Задания и методические указания ИТМО</a></p>
   </section>`;
