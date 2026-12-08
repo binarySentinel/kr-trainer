@@ -171,6 +171,7 @@ table.mem td{padding:3px 4px;color:#9aa1a9}table.mem td.nz{color:#1d3f99;backgro
 .lab-defence{display:block;scroll-margin-top:12px}
 .lab-defence details + details{border-top:1px solid var(--line)}
 .lab-defence summary{cursor:pointer;padding:9px 0;font-weight:600}
+.lab-defence-formula code{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:6px;font-size:1.1em}
 .lab-defence details p{margin:0 0 12px;max-width:76ch}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>

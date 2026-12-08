@@ -10,7 +10,7 @@ How do you trace and simplify the program for your variant?|Use your own variant
 What is an instruction mnemonic?|A mnemonic is the short name of an operation. ADD 021 means add the contents of memory address 021. Its machine code is 4021. Use the address instead of a label such as B if your teacher asks for it.
 How do you recover the formula from a trace?|Record registers, flags and memory writes after each instruction. Give the inputs names and track the expression in AC. ST saves that expression in memory.
 How do you check a shortened program?|Compare the original and shorter versions on several inputs, including boundary values. Explain why the replacement preserves the result for all allowed inputs.
-How do you compute OR with AND and NOT?|By De Morgan’s law, A ∨ B = ¬(¬A ∧ ¬B). Invert both words, perform AND, then invert the result. This works independently for all 16 bits.
+How do you compute OR with AND and NOT?|If your lab variant requires AND and NOT, you can still compute OR using De Morgan’s law. {deMorgan} Flip every bit of A and B with NOT. Apply AND to the two flipped words, then flip the result with NOT. The intermediate AND gives 1 only when both original bits were 0. The final flip gives 1 whenever at least one original bit was 1. This works for each of the 16 bits.
 What is the difference between the representable range and the valid input domain?|Signed 16-bit integers range from −32768 to 32767. The valid input domain also depends on the program. For B + C, the sum must fit in this range. Bitwise AND and OR accept all 16-bit words and cannot cause arithmetic overflow.
 What do the ALU, commutator and flag unit do?|The ALU performs arithmetic or logic. The commutator transforms the ALU output, for example by selecting bits or shifting. The flag unit computes flags and writes them to PS when enabled.
 What do N, Z, V and C mean?|N is the top result bit, Z means zero, V means signed overflow, and C is carry for addition. For subtraction, check the operation’s carry convention. Each instruction updates only its specified flags.
@@ -23,7 +23,7 @@ How do RISC, CISC and VLIW differ?|RISC generally uses simpler, regular instruct
 ¿Qué es un mnemónico?|Es el nombre corto de una operación. ADD 021 suma el contenido de la dirección 021. Su código máquina es 4021. Usa la dirección en lugar de una etiqueta como B si lo pide el profesor.
 ¿Cómo se deduce la fórmula a partir de la traza?|Anota los registros, indicadores y escrituras en memoria después de cada instrucción. Nombra las entradas y sigue la expresión en AC. ST la guarda en memoria.
 ¿Cómo se comprueba un programa simplificado?|Compara ambas versiones con varios casos, incluidos los valores límite. Explica por qué el cambio conserva el resultado para todas las entradas válidas.
-¿Cómo se obtiene OR con AND y NOT?|Por la ley de De Morgan, A ∨ B = ¬(¬A ∧ ¬B). Invierte ambas palabras, aplica AND e invierte el resultado. Se hace por separado para cada uno de los 16 bits.
+¿Cómo se obtiene OR con AND y NOT?|Si tu variante exige usar AND y NOT, puedes calcular OR con la ley de De Morgan. {deMorgan} Invierte todos los bits de A y B con NOT. Aplica AND a las palabras invertidas y luego invierte el resultado. El AND intermedio da 1 solo si ambos bits originales eran 0. La última inversión da 1 si al menos uno era 1. Esto se aplica a cada uno de los 16 bits.
 ¿Qué diferencia hay entre el rango representable y el dominio válido?|El rango con signo de 16 bits es −32768 a 32767. El dominio válido depende del programa. La suma B + C debe caber en ese rango. AND y OR aceptan cualquier palabra de 16 bits sin desbordamiento aritmético.
 ¿Qué hacen la ALU, el conmutador y la unidad de indicadores?|La ALU calcula. El conmutador selecciona o desplaza bits de la salida. La unidad de indicadores los calcula y los escribe en PS cuando corresponde.
 ¿Qué significan N, Z, V y C?|N es el bit más significativo, Z señala cero, V desbordamiento con signo y C acarreo en la suma. En la resta, consulta la convención de la operación. Cada instrucción actualiza sus indicadores definidos.
@@ -36,7 +36,7 @@ Como acompanhas a execução e simplificas o programa da tua variante?|Usa a tua
 O que é um mnemônico?|É o nome curto da operação. ADD 021 soma o conteúdo do endereço 021. O código de máquina é 4021. Use o endereço em vez de um rótulo como B se o professor pedir.
 Como obter a fórmula a partir do rastreio?|Anote registradores, indicadores e escritas de memória após cada instrução. Dê nomes às entradas e acompanhe a expressão em AC. ST grava essa expressão na memória.
 Como verificar um programa simplificado?|Compare as duas versões com várias entradas, incluindo valores limite. Explique por que a transformação mantém o resultado para todo o domínio válido.
-Como fazer OR usando AND e NOT?|Pela lei de De Morgan, A ∨ B = ¬(¬A ∧ ¬B). Inverta as duas palavras, aplique AND e inverta o resultado. Isso é feito separadamente para cada um dos 16 bits.
+Como fazer OR usando AND e NOT?|Se a tua variante pede AND e NOT, podes calcular OR com a lei de De Morgan. {deMorgan} Inverte todos os bits de A e B com NOT. Aplica AND às palavras invertidas e inverte o resultado. O AND intermédio dá 1 apenas quando os dois bits originais eram 0. A última inversão dá 1 se pelo menos um era 1. Isto vale para cada um dos 16 bits.
 Qual a diferença entre faixa representável e domínio válido?|Um inteiro de 16 bits com sinal vai de −32768 a 32767. O domínio válido depende do programa. Em B + C, a soma deve caber nesse intervalo. AND e OR aceitam qualquer palavra de 16 bits sem estouro aritmético.
 O que fazem a ULA, o comutador e a unidade de indicadores?|A ULA calcula. O comutador transforma a saída, por exemplo selecionando ou deslocando bits. A unidade calcula os indicadores e os grava em PS quando habilitada.
 O que significam N, Z, V e C?|N é o bit mais significativo, Z indica zero, V indica estouro com sinal e C indica transporte na soma. Para subtração, consulte a convenção da operação. Cada instrução altera os indicadores especificados.
@@ -49,7 +49,7 @@ Comment tracer et simplifier le programme de ta variante ?|Utilise ta variante. 
 Qu’est-ce qu’un mnémonique?|C’est le nom court de l’opération. ADD 021 ajoute le contenu de l’adresse 021. Son code machine est 4021. Indiquez l’adresse au lieu d’une étiquette comme B si l’enseignant le demande.
 Comment retrouver la formule à partir de la trace?|Notez les registres, les indicateurs et les écritures mémoire après chaque instruction. Nommez les données d’entrée et suivez l’expression dans AC. ST enregistre cette expression en mémoire.
 Comment vérifier un programme simplifié?|Comparez les deux versions sur plusieurs jeux de données, y compris les valeurs limites. Expliquez pourquoi la transformation conserve le résultat pour toutes les entrées admissibles.
-Comment calculer OU à l’aide de ET et NON?|Selon la loi de De Morgan, A ∨ B = ¬(¬A ∧ ¬B). Inversez les deux mots, appliquez ET, puis inversez le résultat. Cette opération est indépendante pour chacun des 16 bits.
+Comment calculer OU à l’aide de ET et NON?|Si ta variante impose AND et NOT, tu peux obtenir OR avec la loi de De Morgan. {deMorgan} Inverse tous les bits de A et B avec NOT. Applique AND aux deux mots inversés, puis inverse le résultat. Le AND intermédiaire donne 1 seulement si les deux bits d’origine étaient à 0. La dernière inversion donne 1 si au moins un bit était à 1. Cela vaut pour chacun des 16 bits.
 Quelle différence entre intervalle représentable et domaine admissible?|Sur 16 bits signés, les valeurs vont de −32768 à 32767. Le domaine admissible dépend aussi du programme. La somme B + C doit rester dans cet intervalle. ET et OU acceptent tous les mots de 16 bits sans débordement arithmétique.
 À quoi servent l’UAL, le commutateur et l’unité des indicateurs?|L’UAL calcule. Le commutateur transforme la sortie, par exemple en sélectionnant ou décalant des bits. L’unité calcule les indicateurs et les écrit dans PS quand elle est activée.
 Que signifient N, Z, V et C?|N est le bit de poids fort, Z signale zéro, V un débordement signé, et C une retenue lors d’une addition. Pour la soustraction, vérifiez la convention de l’opération. Chaque instruction ne modifie que les indicateurs prévus.
@@ -62,7 +62,7 @@ Wie verfolgst und vereinfachst du das Programm deiner Variante?|Verwende deine e
 Was ist ein Mnemonik?|Ein Mnemonik ist der Kurzname einer Operation. ADD 021 addiert den Inhalt der Adresse 021. Der Maschinencode lautet 4021. Verwenden Sie die Adresse anstelle eines Labels wie B, wenn es verlangt wird.
 Wie gewinnt man die Formel aus dem Ablaufprotokoll?|Notieren Sie Register, Flags und Speicherzugriffe nach jedem Befehl. Benennen Sie die Eingaben und verfolgen Sie den Ausdruck in AC. ST speichert ihn im Speicher.
 Wie prüft man ein vereinfachtes Programm?|Vergleichen Sie beide Versionen mit mehreren Eingaben, auch Grenzwerten. Begründen Sie, warum die Änderung das Ergebnis für alle zulässigen Eingaben erhält.
-Wie berechnet man ODER mit UND und NICHT?|Nach De Morgan gilt A ∨ B = ¬(¬A ∧ ¬B). Invertieren Sie beide Wörter, verknüpfen Sie sie mit UND und invertieren Sie das Ergebnis. Das gilt für jedes der 16 Bits einzeln.
+Wie berechnet man ODER mit UND und NICHT?|Wenn deine Variante AND und NOT vorgibt, kannst du OR mit dem De-Morgan-Gesetz berechnen. {deMorgan} Kehre alle Bits von A und B mit NOT um. Verknüpfe die invertierten Wörter mit AND und kehre dann das Ergebnis um. Das AND ergibt nur dann 1, wenn beide ursprünglichen Bits 0 waren. Die letzte Umkehrung ergibt 1, wenn mindestens eines ursprünglich 1 war. Das gilt für jedes der 16 Bits.
 Was unterscheidet den darstellbaren vom zulässigen Bereich?|Vorzeichenbehaftete 16-Bit-Zahlen reichen von −32768 bis 32767. Der zulässige Eingabebereich hängt vom Programm ab. B + C muss beispielsweise in diesen Bereich passen. Bitweises UND und ODER akzeptieren jedes 16-Bit-Wort ohne arithmetischen Überlauf.
 Was machen ALU, Kommutator und Flag-Einheit?|Die ALU rechnet. Der Kommutator verändert die Ausgabe, etwa durch Auswahl oder Verschiebung von Bits. Die Flag-Einheit berechnet die Flags und schreibt sie bei Freigabe in PS.
 Was bedeuten N, Z, V und C?|N ist das höchstwertige Ergebnisbit, Z bedeutet null, V steht für vorzeichenbehafteten Überlauf und C für den Übertrag bei der Addition. Prüfen Sie bei Subtraktion die Konvention des Befehls. Jeder Befehl ändert nur die vorgesehenen Flags.
@@ -75,7 +75,7 @@ Wie unterscheiden sich RISC, CISC und VLIW?|RISC verwendet meist einfache, regel
 ما الاسم المختصر للتعليمة وكيف أكتبه؟|هو اسم يسهل تذكّره مثل ADD. في الجدول، اكتب ADD 021 إذا كان عنوان المعامل 021، واكتب 4021 في خانة رمز التعليمة.
 ماذا يبيّن التتبّع وكيف أستخرج المعادلة؟|تابع التعليمات بترتيب تنفيذها. اكتب تعبيراً لما يحتويه AC بعد كل عملية، وتتبع نتائج التخزين في الذاكرة.
 كيف أتحقق من البرنامج المختصر؟|شغّل النسختين بالمدخلات نفسها وقارن النتائج. جرّب قيماً مختلفة وقِيَماً عند حدود المجال المسموح.
-كيف أنفّذ OR باستخدام AND وNOT؟|بقانون دي مورغان: A OR B = NOT (NOT A AND NOT B). اعكس المدخلين ثم طبّق AND واعكس الناتج.
+كيف أنفّذ OR باستخدام AND وNOT؟|إذا طلبت نسختك من التمرين استخدام AND وNOT، فيمكنك حساب OR بقانون دي مورغان. {deMorgan} اعكس جميع بتات A وB باستخدام NOT. طبّق AND على الكلمتين بعد عكسهما، ثم اعكس الناتج. يعطي AND الوسيط القيمة 1 فقط إذا كانت قيمة البتين الأصليين 0. بعد العكس الأخير تكون النتيجة 1 إذا كان أحد البتين الأصليين على الأقل يساوي 1. ينطبق ذلك على كل بت من البتات الستة عشر.
 ما مجال التمثيل ومجال القيم المسموح بها؟|العدد الموقّع من 16 بت يمتد من ‎−32768 إلى 32767. المجال المسموح يقيّد المدخلات حتى تبقى نتائج الحساب ضمن هذا النطاق. العمليات المنطقية تعمل على البتات.
 ما دور ALU والمبدّل؟|تنفّذ ALU العمليات الحسابية والمنطقية. يختار المبدّل صورة الناتج، وتحدّث وحدة الأعلام سجل PS.
 ماذا تعني الأعلام NZVC؟|N للنتيجة السالبة، وZ للصفر، وV لتجاوز مجال الحساب الموقّع، وC للحمل أو الاستلاف حسب التعليمة.
@@ -88,7 +88,7 @@ Kendi varyantındaki programı nasıl izler ve sadeleştirirsin?|Kendi varyantı
 Komut anımsatıcısı nedir, tabloya nasıl yazılır?|ADD gibi bir kısa komut adıdır. İşlenenin adresi 021 ise komutu ADD 021, makine kodunu 4021 olarak yaz.
 Yürütme izi neyi gösterir, formülü nasıl çıkarırım?|Komutları yürütüldükleri sırayla takip et. Her işlemden sonra AC için bir ifade yaz ve belleğe hangi sonuçların kaydedildiğini izle.
 Sadeleştirilmiş programı nasıl kontrol ederim?|İki sürümü de aynı girdilerle çalıştır ve sonuçları karşılaştır. Farklı girdiler ve geçerli aralığın sınır değerlerini dene.
-AND ve NOT ile OR nasıl yapılır?|De Morgan kuralı: A OR B = NOT (NOT A AND NOT B). İki girdiyi tersle, AND uygula ve sonucu tersle.
+AND ve NOT ile OR nasıl yapılır?|Varyantın AND ve NOT kullanmanı istiyorsa OR sonucunu De Morgan kuralıyla hesaplayabilirsin. {deMorgan} A ve B’nin tüm bitlerini NOT ile tersle. Terslenmiş sözcüklere AND uygula, sonra sonucu tersle. Ara AND sonucu yalnızca iki özgün bit de 0 ise 1 olur. Son tersleme, özgün bitlerden en az biri 1 ise 1 verir. Bu, 16 bitin her biri için geçerlidir.
 Temsil aralığı ile geçerli girdi aralığı arasındaki fark nedir?|16 bit işaretli aralık −32768 ile 32767 arasındadır. Geçerli girdiler, aritmetik sonuçların bu aralığa sığmasını sağlar. Mantıksal işlemler bitler üzerinde çalışır.
 ALU ve anahtarlayıcı ne yapar?|ALU aritmetik ve mantıksal işlemleri yapar. Anahtarlayıcı çıkış biçimini seçer. Bayrak bloğu PS kaydını günceller.
 NZVC bayrakları ne anlama gelir?|N negatif sonucu, Z sıfırı, V işaretli taşmayı, C ise komuta göre eldeyi veya ödüncü gösterir.
@@ -101,7 +101,7 @@ RISC, CISC ve VLIW nasıl ayrılır?|RISC genellikle daha basit komutlar kullan�
 নির্দেশের সংক্ষিপ্ত নাম কী এবং টেবিলে কীভাবে লিখব?|ADD-এর মতো সংক্ষিপ্ত নাম দিয়ে নির্দেশ চেনা যায়। অপারেন্ডের ঠিকানা 021 হলে নির্দেশ ADD 021 এবং মেশিন কোড 4021 লিখো।
 ট্রেস কী দেখায় এবং সূত্র কীভাবে বের করব?|যে ক্রমে নির্দেশগুলো চলে, সেই ক্রম অনুসরণ করো। প্রতিটি ধাপের পরে AC-এর রাশি লেখো এবং মেমরিতে কোন ফল জমা হয়েছে দেখো।
 সরল করা প্রোগ্রাম কীভাবে যাচাই করব?|একই ইনপুট দিয়ে দুই সংস্করণ চালিয়ে ফল তুলনা করো। বিভিন্ন ইনপুট ও অনুমোদিত সীমার প্রান্তের মান দিয়ে পরীক্ষা করো।
-AND ও NOT দিয়ে OR কীভাবে করব?|ডি মরগ্যানের সূত্র: A OR B = NOT (NOT A AND NOT B)। দুই ইনপুট উল্টে AND করো, তারপর ফল উল্টাও।
+AND ও NOT দিয়ে OR কীভাবে করব?|তোমার ভ্যারিয়েন্টে AND ও NOT ব্যবহার করতে বলা হলে ডি মরগ্যানের সূত্র দিয়ে OR বের করতে পারো। {deMorgan} NOT দিয়ে A ও B-এর প্রতিটি বিট উল্টে দাও। উল্টানো দুটি ওয়ার্ডে AND করো, তারপর ফল উল্টে দাও। মূল দুটি বিটই 0 হলে মাঝের AND-এর ফল 1 হয়। শেষবার উল্টানোর পর অন্তত একটি মূল বিট 1 হলে ফল 1 হয়। ১৬টি বিটের প্রতিটিতে একই নিয়ম চলে।
 উপস্থাপনের সীমা আর বৈধ ইনপুটের সীমা কী?|১৬ বিটের চিহ্নযুক্ত সংখ্যার সীমা −32768 থেকে 32767। বৈধ ইনপুট বাছলে গাণিতিক ফল এই সীমায় থাকে। লজিক অপারেশন প্রতিটি বিটের ওপর কাজ করে।
 ALU আর কমিউটেটর কী করে?|ALU গাণিতিক ও লজিক অপারেশন করে। কমিউটেটর আউটপুটের রূপ বেছে দেয়। ফ্ল্যাগ ইউনিট PS আপডেট করে।
 NZVC ফ্ল্যাগের মানে কী?|N ঋণাত্মক ফল, Z শূন্য, V চিহ্নযুক্ত ওভারফ্লো এবং C নির্দেশ অনুযায়ী ক্যারি বা ধার বোঝায়।
@@ -114,7 +114,7 @@ RISC, CISC ও VLIW-এর পার্থক্য কী?|RISC সাধার
 什么是指令助记符？表格里怎么写？|助记符是 ADD 这样的简短指令名。如果操作数地址为 021，就写 ADD 021，机器码为 4021。
 跟踪表显示什么？怎样推导公式？|按实际执行顺序查看指令。写出每步之后 AC 中的表达式，并记录存入内存的结果。
 怎样检查简化后的程序？|用相同输入运行两个版本并比较输出。测试不同输入以及允许范围的边界值。
-怎样用 AND 和 NOT 实现 OR？|使用德摩根定律：A OR B = NOT (NOT A AND NOT B)。先对两个输入取反，再做 AND，最后对结果取反。
+怎样用 AND 和 NOT 实现 OR？|如果你的实验变体要求使用 AND 和 NOT，可以用德摩根定律实现 OR。{deMorgan} 先用 NOT 将 A 和 B 的每一位取反，再对取反后的两个字做 AND，最后把结果取反。只有两个原始位都是 0 时，中间的 AND 结果才是 1。最后取反后，只要至少一个原始位是 1，结果就是 1。16 位中的每一位都适用。
 表示范围和允许输入范围有什么区别？|16 位有符号数的表示范围是 −32768 到 32767。允许的输入应保证算术结果处于该范围。逻辑运算逐位执行。
 ALU 和切换器有什么作用？|ALU 执行算术和逻辑运算。切换器选择输出形式，标志单元更新 PS。
 NZVC 标志是什么意思？|N 表示结果为负，Z 表示为零，V 表示有符号溢出，C 根据指令表示进位或借位。
@@ -127,7 +127,7 @@ Làm thế nào để theo dõi và rút gọn chương trình của biến th�
 Tên gợi nhớ của lệnh là gì và ghi thế nào?|Đó là tên ngắn dễ nhớ, ví dụ ADD. Nếu địa chỉ toán hạng là 021, ghi ADD 021 và mã máy 4021.
 Bảng vết cho biết gì và cách tìm công thức?|Theo dõi các lệnh theo thứ tự thực thi. Viết biểu thức của AC sau từng phép toán và ghi lại các kết quả được lưu vào bộ nhớ.
 Kiểm tra chương trình rút gọn thế nào?|Chạy cả hai phiên bản với cùng đầu vào và so sánh kết quả. Thử các đầu vào khác nhau và các giá trị ở biên của miền hợp lệ.
-Làm phép OR bằng AND và NOT thế nào?|Dùng định luật De Morgan: A OR B = NOT (NOT A AND NOT B). Đảo hai đầu vào, thực hiện AND rồi đảo kết quả.
+Làm phép OR bằng AND và NOT thế nào?|Nếu biến thể của bạn yêu cầu dùng AND và NOT, bạn có thể tính OR bằng định luật De Morgan. {deMorgan} Dùng NOT để đảo mọi bit của A và B. Áp dụng AND cho hai từ đã đảo, rồi đảo kết quả. Phép AND trung gian chỉ cho 1 khi cả hai bit gốc đều là 0. Sau lần đảo cuối, kết quả là 1 nếu ít nhất một bit gốc là 1. Quy tắc này áp dụng riêng cho từng bit trong 16 bit.
 Miền biểu diễn và miền giá trị hợp lệ khác nhau thế nào?|Số có dấu 16 bit biểu diễn từ −32768 đến 32767. Đầu vào hợp lệ giữ kết quả số học trong miền này. Phép logic thao tác trên từng bit.
 ALU và bộ chuyển mạch làm gì?|ALU thực hiện các phép số học và logic. Bộ chuyển mạch chọn dạng đầu ra. Khối cờ cập nhật PS.
 Các cờ NZVC có ý nghĩa gì?|N là kết quả âm, Z là kết quả bằng không, V là tràn có dấu, C là nhớ hoặc mượn tùy lệnh.
