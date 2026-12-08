@@ -7,86 +7,125 @@ const resultLabels = {
 };
 
 function traceExpression(machine, state, core, asm) {
-  const rows = state.rows, last = rows.at(-1), {R, hex} = core;
-  if (!last || state.cur || state.running || last.code !== 0x0100 || last.endSeq !== machine.seq ||
-      rows.length > 200 || rows[0].startSeq < machine.oldestSeq()) return null;
+  const rows = state.rows, {R, hex} = core;
+  if (!runHalted(machine,state) || rows.length > 200 ||
+      rows[0].startSeq < machine.oldestSeq()) return null;
 
-  const values = new Map();
-  const inputs = new Set();
+  const values = new Map(), inputs = new Map(), stores = [];
   const binary = {
-    ADD:['+', (a,b) => a+b], SUB:['−', (a,b) => a-b],
-    AND:['AND', (a,b) => a&b], OR:['OR', (a,b) => a|b]
+    ADD:['+', 3, (a,b) => a+b], SUB:['−', 3, (a,b) => a-b],
+    AND:['AND', 2, (a,b) => a&b], OR:['OR', 1, (a,b) => a|b]
   };
-  const unary = {
-    NOT:['NOT ', a=>~a, ''], NEG:['−', a=>-a, ''],
-    INC:['', a=>a+1, ' + 1'], DEC:['', a=>a-1, ' − 1'], ASL:['2 × ', a=>a<<1, '']
-  };
-  const label = address => state.labelAt[address] || 'M[' + hex(address, 3) + ']';
-  let acc = {text:'0x' + hex(rows[0].before[R.AC], 4), value:rows[0].before[R.AC]}, result = null;
+  const atom = (text,value) => ({text,value,priority:5});
+  const group = (term, priority) => term.priority < priority ? '(' + term.text + ')' : term.text;
+  let acc = atom('0x' + hex(rows[0].before[R.AC], 4), rows[0].before[R.AC]);
   let previous, observedOp = false;
   for (const row of rows) {
-    if (row.kind !== 'instr' || (previous && (row.addr !== ((previous.addr+1)&0x7FF)))) return null;
+    if (row.kind !== 'instr' || acc.value !== row.before[R.AC]) return null;
     if (previous) {
+      if (row.addr !== previous.regs[R.IP]) return null;
       for (let seq = previous.endSeq; seq < row.startSeq; seq++) {
         const before = machine.histBefore(seq), after = machine.histAfter(seq);
         if (!before || before[R.MP] !== 0xDF || before[R.AC] !== after[R.AC] || machine.histMemW(seq) >= 0) return null;
       }
     }
     previous = row;
-    if (acc.value !== row.before[R.AC]) return null;
-    const d = asm.disasm(row.code, row.addr);
-    const writes = row.memw;
+    const d = asm.disasm(row.code,row.addr), writes = row.memw;
     let read = null;
     for (let seq = row.startSeq; seq < row.endSeq; seq++) {
       const before = machine.histBefore(seq), after = machine.histAfter(seq);
       if (!before) return null;
       const mp = before[R.MP], hi = after[R.MRH], lo = after[R.MRL] >>> 0;
-      const actual = hex(hi,2) + hex(lo,8);
-      if (actual !== (machine.stock[mp] || '0000000000').padStart(10,'0')) return null;
+      if (hex(hi,2) + hex(lo,8) !== (machine.stock[mp] || '0000000000').padStart(10,'0')) return null;
       if (mp >= 0x24 && mp <= 0x27 && !(hi & 0x80) && (hi & 1)) read = {address:after[R.AR], value:after[R.DR]};
     }
     let operand;
-    if (d.mode === 'imm') operand = {text:String(d.imm), value:d.imm&0xFFFF};
+    if (d.mode === 'imm') operand = atom(String(d.imm),d.imm&0xFFFF);
     else if (read) {
-      operand = values.get(read.address);
+      operand = values.get(read.address) || inputs.get(read.address);
       if (operand && operand.value !== read.value) return null;
       if (!operand) {
-        const name = label(read.address);
-        operand = {text:name, value:read.value};
-        inputs.add(read.address);
+        operand = atom('@' + read.address + '@', read.value);
+        inputs.set(read.address,operand);
       }
     }
 
     if (d.mnem === 'ST' && ['abs','rel'].includes(d.mode) && writes.length === 1 && writes[0].v === acc.value) {
-      const address = writes[0].a;
-      values.set(address,acc);
-      result = {address, ...acc};
+      stores.push({address:writes[0].a,...acc});
+      values.set(writes[0].a, atom('#' + (stores.length - 1) + '#',acc.value));
+    } else if (d.mnem === 'LOOP' && operand && writes.length === 1 && read?.address === writes[0].a &&
+        writes[0].v === ((operand.value - 1)&0xFFFF)) {
+      stores.push({address:writes[0].a,text:group(operand,3) + ' − 1',value:writes[0].v});
+      values.set(writes[0].a,atom('#' + (stores.length - 1) + '#',writes[0].v));
+      observedOp = true;
     } else {
       if (writes.length) return null;
       if (d.mnem === 'LD' && operand) acc = operand;
-      else if (d.mnem === 'CLA') acc = {text:'0', value:0};
+      else if (d.mnem === 'CLA') acc = atom('0',0);
       else if (binary[d.mnem] && operand) {
-        const [operator, calculate] = binary[d.mnem];
-        acc = {text:'(' + acc.text + ' ' + operator + ' ' + operand.text + ')',
-          value:calculate(acc.value,operand.value)&0xFFFF};
+        const [operator, priority, calculate] = binary[d.mnem];
+        const text = d.mnem === 'SUB' && acc.text === '0' ? '−' + group(operand,4) :
+          group(acc,priority < 3 && acc.priority === 3 ? 4 : priority) + ' ' + operator + ' ' +
+          group(operand,priority < 3 && operand.priority === 3 ? 4 : priority+1);
+        acc = {text,priority,value:calculate(acc.value,operand.value)&0xFFFF};
         observedOp = true;
-      } else if (unary[d.mnem]) {
-        const [prefix,calculate,suffix] = unary[d.mnem];
-        acc = {text:'(' + prefix + acc.text + suffix + ')',value:calculate(acc.value)&0xFFFF};
+      } else if (['NOT','NEG','INC','DEC','ASL'].includes(d.mnem)) {
+        const transforms = {
+          NOT:['NOT ',4,a=>~a,''], NEG:['−',4,a=>-a,''],
+          INC:['',3,a=>a+1,' + 1'], DEC:['',3,a=>a-1,' − 1'], ASL:['2 × ',4,a=>a<<1,'']
+        };
+        const [prefix,priority,calculate,suffix] = transforms[d.mnem];
+        acc = {text:prefix + group(acc,priority) + suffix, priority,value:calculate(acc.value)&0xFFFF};
         observedOp = true;
-      } else if (!['HLT','NOP'].includes(d.mnem)) return null;
+      } else if (!(d.valid && (d.type === 'branch' || ['CMP','JUMP','HLT','NOP'].includes(d.mnem)))) return null;
     }
-    if (acc.value !== row.regs[R.AC] || acc.text.length > 260) return null;
+    if (acc.value !== row.regs[R.AC] || acc.text.length > 260 || stores.length > 20) return null;
   }
+
   if (!observedOp) return null;
-  const output = result || {address:null,...acc};
+  const output = stores.at(-1) || {address:null,...acc};
   if (output.address !== null && machine.mem[output.address] !== output.value) return null;
-  const destination = output.address === null ? 'AC' : label(output.address);
-  const expression = inputs.has(output.address) ? output.text.split(/(\s|[()])/).map(token => token === destination ? token + '₀' : token).join('') : output.text;
-  return destination + ' = ' + expression + ' → 0x' + hex(output.value,4);
+  const addresses = [...inputs.keys()].sort((a,b)=>a-b);
+  const names = new Map(), used = new Set(['R','X','Y','Z']);
+  for (const address of addresses) {
+    const label = state.labelAt[address];
+    if (/^[A-Z]$/.test(label) && !used.has(label)) {
+      names.set(address,label);
+      used.add(label);
+    }
+  }
+  const available = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(letter=>!used.has(letter));
+  for (const address of addresses) {
+    if (!names.has(address)) names.set(address,available.shift() || 'A' + (names.size+1));
+  }
+  const targets = stores.map((_,i)=>i === stores.length - 1 ? 'R' : ['X','Y','Z'][i] || 'T' + (i-2));
+  const spell = term => term.replace(/@(\d+)@/g, (_,address)=>names.get(+address)).replace(/#(\d+)#/g, (_,i)=>targets[i]);
+  const equations = stores.length ? stores.map((store,i)=>targets[i] + ' = ' + spell(store.text)) : ['R = ' + spell(acc.text)];
+  equations[equations.length - 1] += ' → 0x' + hex(output.value,4);
+  const key = [...names].map(([address,name])=>({name,address,value:inputs.get(address).value}));
+  stores.forEach((store,i)=>key.push({name:targets[i],address:store.address,value:store.value}));
+  if (!stores.length) key.push({name:'R',address:null,value:output.value});
+  return {equations,key};
+}
+
+function traceBranches(rows, asm, R) {
+  const branches = new Map();
+  for (const row of rows) {
+    if (row.kind !== 'instr') continue;
+    const d = asm.disasm(row.code,row.addr);
+    if (!d.valid || !(d.type === 'branch' || ['JUMP','LOOP'].includes(d.mnem))) continue;
+    const next = row.regs[R.IP];
+    const event = row.addr + ':' + next;
+    const entry = branches.get(event);
+    if (entry) entry.count++;
+    else branches.set(event,{address:row.addr,next,mnemonic:d.mnem,count:1});
+  }
+  return [...branches.values()];
 }
 
 Object.assign(dictionary, {
+  resultKey:'Letters and memory addresses|Letras y direcciones|Letras e endereços|Обозначения и адреса памяти|الحروف وعناوين الذاكرة|Lettres et adresses mémoire|Buchstaben und Speicheradressen|Harfler ve bellek adresleri',
+  resultPath:'Branches and loops in this run|Saltos y bucles ejecutados|Saltos e laços executados|Переходы и циклы этого запуска|الفروع والحلقات في هذا التشغيل|Sauts et boucles de cette exécution|Sprünge und Schleifen dieses Laufs|Bu çalıştırmadaki dallanmalar ve döngüler',
   results:'Results|Resultados|Resultados|Результаты|النتائج|Résultats|Ergebnisse|Sonuçlar',
   haltedResult:'Program halted. Open Results to see the outcome.|El programa se detuvo. Abre Resultados.|O programa parou. Abra Resultados.|Программа остановилась. Откройте «Результаты».|توقف البرنامج. افتح النتائج.|Programme arrêté. Ouvrez Résultats.|Programm angehalten. Öffnen Sie Ergebnisse.|Program durdu. Sonuçlar sekmesini açın.',
   resultEmpty:'No result yet. Load and run a program.|Aún no hay resultado. Carga y ejecuta un programa.|Ainda não há resultado. Carregue e execute um programa.|Результата пока нет. Загрузите и запустите программу.|لا توجد نتيجة بعد. حمّل برنامجًا وشغّله.|Aucun résultat. Chargez et exécutez un programme.|Noch kein Ergebnis. Laden und starten Sie ein Programm.|Henüz sonuç yok. Bir program yükleyip çalıştırın.',
@@ -142,12 +181,30 @@ function renderRunResult(machine, state, core, asm, element, outputAtLoad) {
     const box = append('p', (resultLabels[locale] || resultLabels.en) + ': ');
     box.className = 'run-result';
     box.dir = 'auto';
-    append('code', formula, box).dir = 'ltr';
+    for (const equation of formula.equations) {
+      append('br','',box);
+      append('code',equation,box).dir = 'ltr';
+    }
+    append('h3',tr('resultKey')).dir = 'auto';
+    const key = append('ul','');
+    for (const item of formula.key) {
+      const location = item.address === null ? 'AC' : 'M[' + hex(item.address,3) + ']';
+      append('code', item.name + ' · ' + location + ' = 0x' + hex(item.value,4), append('li','',key)).dir = 'ltr';
+    }
   } else {
     const readInput = state.rows.some(row => row.kind === 'instr' && asm.disasm(row.code,row.addr).mnem === 'IN');
     if (outputs.length) append('p', tr('resultIoTask')).dir = 'auto';
     if (readInput) append('p', tr('resultInput')).dir = 'auto';
     append('p', tr('resultNoFormula')).dir = 'auto';
+  }
+  const branches = traceBranches(state.rows,asm,core.R);
+  if (branches.length) {
+    append('h3',tr('resultPath')).dir = 'auto';
+    const list = append('ul','');
+    for (const branch of branches) {
+      const line = hex(branch.address,3) + ' · ' + branch.mnemonic + ' → ' + hex(branch.next,3);
+      append('code',line + (branch.count > 1 ? ' × ' + branch.count : ''),append('li','',list)).dir = 'ltr';
+    }
   }
   if (writes.size) {
     append('h3', tr('resultMemory')).dir = 'auto';
