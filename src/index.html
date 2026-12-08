@@ -163,6 +163,12 @@ table.mem td{padding:3px 4px;color:#9aa1a9}table.mem td.nz{color:#1d3f99;backgro
 @media(max-width:600px){.catrow{grid-template-columns:1fr}}
 @media(max-width:600px){.sheet,.res-head{padding:18px 16px}.top-note{display:none}.bar-title{flex-basis:100%;font-size:13px}.bar-title span{display:none}
  .code{font-size:14px}.copyrow{margin-top:8px}.spec .path{width:auto}}
+.lab-defence-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.lab-defence-nav a{min-height:0;padding:5px 12px;text-decoration:none}
+.lab-defence{display:block;scroll-margin-top:12px}
+.lab-defence details + details{border-top:1px solid var(--line)}
+.lab-defence summary{cursor:pointer;padding:9px 0;font-weight:600}
+.lab-defence details p{margin:0 0 12px;max-width:76ch}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -186,6 +192,7 @@ table.mem td{padding:3px 4px;color:#9aa1a9}table.mem td.nz{color:#1d3f99;backgro
 /*MC*/
 /*ASM*/
 /*RK3*/
+/*LABDEFENCE*/
 /*APP*/
 </script>
 </body>
