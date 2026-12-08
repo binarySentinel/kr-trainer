@@ -175,6 +175,21 @@ table.mem td{padding:3px 4px;color:#9aa1a9}table.mem td.nz{color:#1d3f99;backgro
 .lab-defence details p{margin:0 0 12px;max-width:76ch}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+  window.goatcounter = {
+    path: function () {
+      const hash = location.hash;
+      return location.pathname + (/^#labs(?:\/defence-[2-7])?$/.test(hash) ? hash.slice(1) : '');
+    }
+  };
+  window.addEventListener('hashchange', function (event) {
+    const hash = location.hash;
+    if (/^#labs(?:\/defence-[2-7])?$/.test(hash) && new URL(event.oldURL).hash !== hash) {
+      window.goatcounter.count?.();
+    }
+  });
+</script>
+<script data-goatcounter="https://binarysentinel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <header class="top"><div class="top-in"><a href="#" id="logo">Подготовка к контрольным</a><span class="top-note">ФПИиКТ, 1 курс</span></div></header>
