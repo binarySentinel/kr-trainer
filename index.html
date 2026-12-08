@@ -2331,8 +2331,10 @@ function renderGroup(g, sem) {
   <section class="band">
     <p class="crumbs"><a href="#">Главная</a> / ${esc(G.title)}</p>
     <h1>${esc(G.title)}</h1>
-    <nav class="tabs">${G.sems.map((x, i) => `<a href="#${g}-${i + 1}" class="tab${i === sem ? ' on' : ''}">${i + 1} семестр</a>`).join('')}</nav>
-    ${g === 'opd' ? '<p><a href="#labs">Подготовка к лабораторным работам и эмулятор</a></p>' : ''}
+    <nav class="tabs home-tabs" aria-label="Разделы подготовки">
+      ${G.sems.map((x, i) => `<a href="#${g}-${i + 1}" class="tab${i === sem ? ' on' : ''}"${i === sem ? ' aria-current="page"' : ''}>${i + 1} семестр</a>`).join('')}
+      ${g === 'opd' ? '<a href="#labs" class="tab">Подготовка к лабораторным работам и эмулятор</a>' : ''}
+    </nav>
     ${works.length ? '' : '<p class="muted">Скоро.</p>'}
     ${works.map(w => { const C = COURSES[w]; return `<div class="course">
       <div class="c-info"><h2>${esc(C.name)}</h2><p>${C.desc}</p><p class="meta">${esc(C.meta)}</p>
