@@ -4,7 +4,7 @@ const LAB_SOURCE = 'https://se.ifmo.ru/courses/csbasics#labs';
 
 const LAB_EXAMPLES = [
   {
-    lab: 2, variant: 243, note: 'Load the assigned memory image at 109 and trace the arithmetic and bitwise instructions.',
+    lab: 2, variant: 243, data: [0x106, 0x107, 0x108, 0x111, 0x112], note: 'Load the assigned memory image at 109 and trace the arithmetic and bitwise instructions.',
     hex: `106: E112
 107: 6108
 108: 0100
