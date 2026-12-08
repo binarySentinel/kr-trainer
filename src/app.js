@@ -86,6 +86,14 @@ function homeTabs(current) {
   </nav>`;
 }
 
+function renderDefenceAnswer(answer) {
+  const [intro, explanation] = answer.split('{deMorgan}');
+  if (!explanation) return `<p dir="auto">${esc(answer)}</p>`;
+  return `<p dir="auto">${esc(intro.trim())}</p>
+    <p class="lab-defence-formula" dir="ltr"><code>A ∨ B = ¬(¬A ∧ ¬B)</code></p>
+    <p dir="auto">${esc(explanation.trim())}</p>`;
+}
+
 function renderLabDefence() {
   let locale;
   try { locale = localStorage.getItem('bevm.locale'); } catch {}
@@ -118,7 +126,7 @@ function renderLabDefence() {
     </nav>
     ${LAB_DEFENCE.map(([number]) => `<section class="course lab-defence" id="defence-${number}">
       ${number === 2 ? `<h2>${esc(qaHeading)}${language === 'ru' ? '' : ' '}${number}</h2>
-        ${questions.map(([question, answer], i) => `<details${openQuestions[i] ? ' open' : ''}><summary>${esc(question)}</summary><p dir="auto">${esc(answer)}</p></details>`).join('')}`
+        ${questions.map(([question, answer], i) => `<details${openQuestions[i] ? ' open' : ''}><summary>${esc(question)}</summary>${renderDefenceAnswer(answer)}</details>`).join('')}`
         : `<h2>${esc(labName(number))}</h2><p>${esc(notice)}</p>`}
     </section>`).join('')}`;
 
