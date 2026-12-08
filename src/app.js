@@ -93,12 +93,12 @@ function renderLabDefence() {
 
   const section = document.getElementById('labDefence');
   const russianLabels = ['Язык', 'Подготовка к защите по ОПД', 'Лабораторная №',
-    'Вопросы и ответы к защите лабораторной работы №', LAB_DEFENCE[0][1],
-    'Вопросы и ответы появятся ближе к защите.'];
+    'Вопросы и ответы к защите лабораторной работы №',
+    'Вопросы и ответы скоро появятся.'];
 
   function update(language) {
     const translation = LAB_DEFENCE_TRANSLATIONS[language]?.split('\n');
-    const [label, heading, lab, qaHeading, topic, notice] = translation
+    const [label, heading, lab, qaHeading, notice] = translation
       ? translation[0].split('|') : russianLabels;
     const questions = translation ? translation.slice(1).map(pair => pair.split('|')) : LAB_DEFENCE[0][2];
     const openQuestions = Array.from(section.querySelectorAll('details'), item => item.open);
@@ -118,7 +118,6 @@ function renderLabDefence() {
     </nav>
     ${LAB_DEFENCE.map(([number]) => `<section class="course lab-defence" id="defence-${number}">
       ${number === 2 ? `<h2>${esc(qaHeading)}${language === 'ru' ? '' : ' '}${number}</h2>
-        <p class="lede">${esc(topic)}</p>
         ${questions.map(([question, answer], i) => `<details${openQuestions[i] ? ' open' : ''}><summary>${esc(question)}</summary><p dir="auto">${esc(answer)}</p></details>`).join('')}`
         : `<h2>${esc(labName(number))}</h2><p>${esc(notice)}</p>`}
     </section>`).join('')}`;
