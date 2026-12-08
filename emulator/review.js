@@ -12,17 +12,17 @@ const cycleReferences = {
 };
 
 Object.assign(dictionary, {
-  addressingMode:'Addressing mode|Modo de direccionamiento|Modo de endereçamento|Режим адресации|نمط العنونة|Mode d’adressage|Adressierungsart|Adresleme modu',
-  absoluteMode:'Direct absolute|Absoluto directo|Absoluto direto|Прямая абсолютная|مباشرة مطلقة|Direct absolu|Direkt absolut|Doğrudan mutlak',
-  indirectMode:'Indirect relative|Relativo indirecto|Relativo indireto|Косвенная относительная|غير مباشرة نسبية|Indirect relatif|Indirekt relativ|Dolaylı göreli',
-  postincrementMode:'Indirect relative with post-increment|Relativo indirecto con posincremento|Relativo indireto com pós-incremento|Косвенная относительная с автоинкрементом|غير مباشرة نسبية مع زيادة لاحقة|Indirect relatif avec post-incrémentation|Indirekt relativ mit Postinkrement|Sonradan artırmalı dolaylı göreli',
-  predecrementMode:'Indirect relative with pre-decrement|Relativo indirecto con predecremento|Relativo indireto com pré-decremento|Косвенная относительная с автодекрементом|غير مباشرة نسبية مع إنقاص مسبق|Indirect relatif avec pré-décrémentation|Indirekt relativ mit Prädekrement|Önceden azaltmalı dolaylı göreli',
-  stackMode:'Stack-relative (SP-relative)|Relativo a la pila (SP)|Relativo à pilha (SP)|Относительная стековая (относительно SP)|نسبية إلى المكدس (SP)|Relatif à la pile (SP)|Stapelrelativ (SP-relativ)|Yığına göreli (SP göreli)',
-  relativeMode:'Direct relative (IP-relative)|Relativo directo (IP)|Relativo direto (IP)|Прямая относительная (относительно IP)|مباشرة نسبية (إلى IP)|Direct relatif (IP)|Direkt relativ (IP-relativ)|Doğrudan göreli (IP göreli)',
-  immediateMode:'Immediate|Inmediato|Imediato|Непосредственная|فورية|Immédiat|Unmittelbar|Anında değer',
-  noOperandMode:'No explicit operand address|Sin dirección de operando explícita|Sem endereço explícito de operando|Без явного адреса операнда|دون عنوان صريح للمعامل|Sans adresse d’opérande explicite|Keine explizite Operandenadresse|Açık işlenen adresi yok',
-  deviceMode:'Device or interrupt selector|Selector de dispositivo o interrupción|Seletor de dispositivo ou interrupção|Номер устройства или прерывания|محدد الجهاز أو المقاطعة|Sélecteur de périphérique ou d’interruption|Geräte- oder Interruptauswahl|Aygıt veya kesme seçicisi',
-  unknownMode:'Unknown or reserved encoding|Codificación desconocida o reservada|Codificação desconhecida ou reservada|Неизвестный или зарезервированный код|ترميز مجهول أو محجوز|Encodage inconnu ou réservé|Unbekannte oder reservierte Kodierung|Bilinmeyen veya ayrılmış kodlama'
+  addressingMode:'Addressing mode|Modo de direccionamiento|Modo de endereçamento|Режим адресации|نمط العنونة|Mode d’adressage|Adressierungsart|Adresleme modu|অ্যাড্রেসিং মোড|寻址方式|Chế độ định địa chỉ',
+  absoluteMode:'Direct absolute|Absoluto directo|Absoluto direto|Прямая абсолютная|مباشرة مطلقة|Direct absolu|Direkt absolut|Doğrudan mutlak|সরাসরি পরম|绝对直接寻址|Trực tiếp tuyệt đối',
+  indirectMode:'Indirect relative|Relativo indirecto|Relativo indireto|Косвенная относительная|غير مباشرة نسبية|Indirect relatif|Indirekt relativ|Dolaylı göreli|পরোক্ষ আপেক্ষিক|相对间接寻址|Gián tiếp tương đối',
+  postincrementMode:'Indirect relative with post-increment|Relativo indirecto con posincremento|Relativo indireto com pós-incremento|Косвенная относительная с автоинкрементом|غير مباشرة نسبية مع زيادة لاحقة|Indirect relatif avec post-incrémentation|Indirekt relativ mit Postinkrement|Sonradan artırmalı dolaylı göreli|পরে বৃদ্ধি সহ পরোক্ষ আপেক্ষিক|带后置自增的相对间接寻址|Gián tiếp tương đối với hậu tăng',
+  predecrementMode:'Indirect relative with pre-decrement|Relativo indirecto con predecremento|Relativo indireto com pré-decremento|Косвенная относительная с автодекрементом|غير مباشرة نسبية مع إنقاص مسبق|Indirect relatif avec pré-décrémentation|Indirekt relativ mit Prädekrement|Önceden azaltmalı dolaylı göreli|আগে হ্রাস সহ পরোক্ষ আপেক্ষিক|带前置自减的相对间接寻址|Gián tiếp tương đối với tiền giảm',
+  stackMode:'Stack-relative (SP-relative)|Relativo a la pila (SP)|Relativo à pilha (SP)|Относительная стековая (относительно SP)|نسبية إلى المكدس (SP)|Relatif à la pile (SP)|Stapelrelativ (SP-relativ)|Yığına göreli (SP göreli)|স্ট্যাক আপেক্ষিক (SP)|栈相对寻址（SP）|Tương đối theo ngăn xếp (SP)',
+  relativeMode:'Direct relative (IP-relative)|Relativo directo (IP)|Relativo direto (IP)|Прямая относительная (относительно IP)|مباشرة نسبية (إلى IP)|Direct relatif (IP)|Direkt relativ (IP-relativ)|Doğrudan göreli (IP göreli)|সরাসরি আপেক্ষিক (IP)|相对直接寻址（IP）|Trực tiếp tương đối (IP)',
+  immediateMode:'Immediate|Inmediato|Imediato|Непосредственная|فورية|Immédiat|Unmittelbar|Anında değer|তাৎক্ষণিক মান|立即寻址|Tức thời',
+  noOperandMode:'No explicit operand address|Sin dirección de operando explícita|Sem endereço explícito de operando|Без явного адреса операнда|دون عنوان صريح للمعامل|Sans adresse d’opérande explicite|Keine explizite Operandenadresse|Açık işlenen adresi yok|অপারেন্ডের স্পষ্ট ঠিকানা নেই|无显式操作数地址|Không có địa chỉ toán hạng tường minh',
+  deviceMode:'Device or interrupt selector|Selector de dispositivo o interrupción|Seletor de dispositivo ou interrupção|Номер устройства или прерывания|محدد الجهاز أو المقاطعة|Sélecteur de périphérique ou d’interruption|Geräte- oder Interruptauswahl|Aygıt veya kesme seçicisi|ডিভাইস বা ইন্টারাপ্ট নির্বাচন|设备或中断选择器|Bộ chọn thiết bị hoặc ngắt',
+  unknownMode:'Unknown or reserved encoding|Codificación desconocida o reservada|Codificação desconhecida ou reservada|Неизвестный или зарезервированный код|ترميز مجهول أو محجوز|Encodage inconnu ou réservé|Unbekannte oder reservierte Kodierung|Bilinmeyen veya ayrılmış kodlama|অজানা বা সংরক্ষিত এনকোডিং|未知或保留的编码|Mã hóa chưa biết hoặc dành riêng'
 });
 
 const addressingModes = {
