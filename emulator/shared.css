@@ -128,3 +128,10 @@
 @media (min-width:1051px) {
   #main {height:clamp(440px,62dvh,780px)}
 }
+
+#dock[data-active="results"] {height:auto}
+#dock[data-active="results"] #bDock {display:none}
+.results-panel {padding:8px 10px}
+.results-panel h3 {margin:.3rem 0}
+.results-panel p {margin:.35rem 0}
+.results-panel .run-result {margin:.65rem 0}

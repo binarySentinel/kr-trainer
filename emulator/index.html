@@ -274,11 +274,11 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
   .code-wrap,#hexsrc{min-height:200px}
 }
 </style>
-<link rel="stylesheet" href="shared.css?v=5">
+<link rel="stylesheet" href="shared.css?v=6">
 <script src="language.js?v=4"></script>
 <script src="review.js?v=6"></script>
-<script src="lab-examples.js?v=2"></script>
-<script src="result.js"></script>
+<script src="lab-examples.js?v=3"></script>
+<script src="result.js?v=2"></script>
 </head>
 <body translate="no">
 <div id="app" dir="ltr">
@@ -397,6 +397,7 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
   <section id="dock" class="pane" data-active="trace">
     <nav class="tabs" data-for="dock">
       <button data-tab="trace" data-text="trace" class="on">Trace (Table 2.2)</button>
+      <button data-tab="results" data-text="results">Results</button>
       <button data-tab="micro" data-text="micro">Micro-trace (Table 4.2)</button>
       <button data-tab="io" data-text="io">I/O Devices (ВУ-0..9)</button>
       <button data-tab="mc" data-text="mc">Micro-code (Lab 7)</button>
@@ -411,11 +412,13 @@ canvas.ticker{width:100%;height:auto;background:#111;border-radius:2px;image-ren
         <button id="bClearTrace" data-text="clear">Clear</button>
         <span class="hint">One row per executed instruction (Table 2.2 format). Click any row to jump back to that state.</span>
       </div>
-      <output id="runResult" class="run-result" hidden></output>
       <div class="trace-table"><table id="trace" class="grid"><thead><tr>
         <th>Addr</th><th>Code</th><th class="l">Instruction</th><th>IP</th><th>CR</th><th>AR</th><th>DR</th><th>SP</th><th>BR</th><th>AC</th><th>PS</th><th>NZVC</th><th>Cell</th><th>New code</th>
       </tr></thead><tbody></tbody></table></div>
     </div>
+    <section class="tabbody hide" id="tab-results" aria-label="Results">
+      <div id="runResult" class="results-panel" aria-live="polite"></div>
+    </section>
     <div class="tabbody hide" id="tab-micro">
       <div class="row">
         <button id="bCopyMicro" data-text="copy">Copy TSV</button>
@@ -1425,6 +1428,7 @@ function loadWords(loadAddr, words, startAddr, clear, label) {
     m.loadProgram(loadAddr, words, startAddr);
   });
   st.loadSeq = m.seq;
+  outputAtLoad = m.outLog.length;
   st.rows = []; st.cur = null; st.traceVer++; st.redo = []; st.note = ''; st.stepBase = m.steps;
 }
 
@@ -1619,7 +1623,7 @@ function renderDp() {
     g.setAttribute('class', cName);
     t[1].textContent = H(a, 3);
     t[2].textContent = H(m.mem[a], 4);
-    t[3].textContent = st.isData[a] ? 'data' : (m.mem[a] ? BAsm.disasm(m.mem[a], a).text.slice(0, 11) : '');
+    t[3].textContent = memoryText(a, true);
     t[4].textContent = (a === r[R.IP] ? 'IP ' : '') + (a === r[R.SP] ? 'SP ' : '') + (a === ar ? 'AR' : '');
   }
 }
@@ -1690,6 +1694,11 @@ function renderCards() {
       t += '<h4><span>Completed · ' + (last.kind === 'int' ? 'INT' : H(last.addr, 3) + ': ' + esc(BAsm.disasm(last.code, last.addr).text)) + '</span></h4>';
       t += '<p class="delta">' + (ch.length ? ch.join(' &nbsp; ') : 'No state changes.') + '</p>';
     }
+    if (runHalted(m, st)) {
+      t += '<p>' + esc(tr('haltedResult')) + '</p>';
+      $('cardInstr').innerHTML = t;
+      return;
+    }
     var ip = m.r[R.IP], nd = BExplain.describe(m.mem[ip], ip, m);
     t += '<h4><span>Next Instruction</span><span>' + H(ip, 3) + ': ' + H(m.mem[ip], 4) + '</span></h4>';
     t += '<p class="rtl">' + esc(nd.d.text) + '</p>';
@@ -1700,6 +1709,17 @@ function renderCards() {
 }
 
 /* ==================== Memory Table ==================== */
+var storedData = new Map(), memData = new Uint8Array(2048);
+function isDataWord(a) {
+  return st.isData[a] || storedData.get(a) === m.mem[a];
+}
+function memoryText(a, compact) {
+  var word = m.mem[a];
+  if (isDataWord(a)) return compact ? 'data' : 'data ' + (word & 0x8000 ? word - 65536 : word);
+  if (!word) return '';
+  var decoded = BAsm.disasm(word, a);
+  return decoded.valid ? (compact ? decoded.text.slice(0, 11) : decoded.text) : 'unmapped';
+}
 var memPrev = new Int32Array(2048).fill(-1), memRows = [], memMark = { ip:-1, ar:-1, sp:-1, chg:[] }, memLab = {};
 function buildMem() {
   var tb = $('mem').tBodies[0], f = document.createDocumentFragment();
@@ -1735,10 +1755,12 @@ function renderMem(light) {
   var mem = m.mem, r = m.r, a, tr;
   for (a = 0; a < 2048; a++) {
     var lb = st.labelAt[a] || '';
-    if (mem[a] !== memPrev[a] || memLab[a] !== lb) {
+    var data = isDataWord(a) ? 1 : 0;
+    if (mem[a] !== memPrev[a] || memLab[a] !== lb || memData[a] !== data) {
       tr = memRows[a]; var c = tr.children;
       if (!c[2].firstElementChild) c[2].textContent = H(mem[a], 4);
-      c[3].textContent = st.isData[a] ? 'data ' + (mem[a] & 0x8000 ? mem[a] - 65536 : mem[a]) : (mem[a] ? BAsm.disasm(mem[a], a).text : '');
+      c[3].textContent = memoryText(a, false);
+      memData[a] = data;
       if (memLab[a] !== lb) { c[4].textContent = lb; memLab[a] = lb; }
       tr.classList.toggle('z', mem[a] === 0);
       memPrev[a] = mem[a];
@@ -2060,13 +2082,15 @@ function copyText(text, what) {
 }
 
 var dockTab = 'trace', leftTab = 'hexl';
+var outputAtLoad = 0;
 function render(light) {
+  storedData = memoryWrites(st, true);
   renderBar(); renderCycles(); renderDp(); renderConsole(); renderMem(light);
   if (!light || $('speed').value !== 'fast') renderCards();
   if (dockTab === 'trace') {
     if (!(light && $('speed').value === 'fast')) renderTrace();
-    if (!light) renderRunResult(m, st, BCore, BAsm, $('runResult'));
   }
+  else if (dockTab === 'results' && !light) renderRunResult(m, st, BCore, BAsm, $('runResult'), outputAtLoad);
   else if (dockTab === 'micro' && !light) renderMicro();
   else if (dockTab === 'io') renderIo();
   else if (dockTab === 'mc') renderMc();
@@ -2103,6 +2127,10 @@ function loadExample(i) {
   $('hexClear').checked = true;
   setTab('left', 'hexl');
   loadHex();
+  if (ex.data) {
+    ex.data.forEach(function (address) { st.isData[address] = true; });
+    render();
+  }
 }
 
 function init() {
@@ -2142,6 +2170,7 @@ function init() {
     if (st.running) runStop();
     var mc = m.snapshot(); m.powerOn(); m.mcLo.set(mc.mcLo); m.mcHi.set(mc.mcHi);
     st.rows = []; st.cur = null; st.traceVer++; st.redo = []; st.labelAt = {}; st.isData = {}; st.lineOf = {}; st.loadSeq = 0; st.stepBase = 0; st.note = 'Power cycled.';
+    outputAtLoad = 0;
     memForce(); render();
   });
   $('memGo').addEventListener('change', function (e) { var a = parseInt(e.target.value, 16); if (!isNaN(a) && a >= 0 && a < 2048) scrollMem(a); });
