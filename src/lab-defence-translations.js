@@ -5,7 +5,7 @@ const LAB_DEFENCE_LANGUAGES = {
 
 // Each translation follows the question order in the Russian Lab 2 section.
 const LAB_DEFENCE_TRANSLATIONS = {
-  en: `Language|Lab defence preparation|Lab|Defence questions and answers for Lab|Tracing and simplifying a program|Questions and answers will appear closer to the defence.
+  en: `Language|Lab defence preparation|Lab|Defence questions and answers for Lab|Tracing and simplifying a program|Questions and answers will appear sooner.
 What is an instruction mnemonic?|A mnemonic is the short name of an operation. ADD 021 means add the contents of memory address 021. Its machine code is 4021. Use the address instead of a label such as B if your teacher asks for it.
 How do you recover the formula from a trace?|Record registers, flags and memory writes after each instruction. Give the inputs names and track the expression in AC. ST saves that expression in memory.
 How do you check a shortened program?|Compare the original and shorter versions on several inputs, including boundary values. Explain why the replacement preserves the result for all allowed inputs.
