@@ -329,11 +329,14 @@ function treeHtml(nodes) {
   const w = Math.max(...lines.map(l => l[0].length)) + 3;
   return lines.map(([t, d]) => esc(t.padEnd(w)) + `<span class="${d ? 'kd' : 'kf'}">${d ? 'каталог' : 'файл'}</span>`).join('\n');
 }
+function fileTextHtml(text) {
+  return `<div class="file-text" translate="no">${esc(text)}</div><small class="hint">${text.includes('\n') ? 'Несколько строк' : 'Одна строка'} (${text.split('\n').length})</small>`;
+}
 function renderOpd() {
   const d = getData(), a = exam.answers;
   shell = new SHELL.Shell(exam.sh);
   const nodes = d.nodes.filter(n => n.path !== 'lab0');
-  const content = nodes.filter(n => n.type === 'f').map(n => `<tr><td class="path">${esc(n.path)}</td><td class="content">${esc(n.content).replace(/\n/g, '<br>')}</td></tr>`).join('');
+  const content = nodes.filter(n => n.type === 'f').map(n => `<tr><td class="path">${esc(n.path)}</td><td class="content">${fileTextHtml(n.content)}</td></tr>`).join('');
   const perms = nodes.map(n => `<tr><td class="path">${esc(n.path)} <span class="${n.type === 'd' ? 'kd' : 'kf'}">${n.type === 'd' ? 'каталог' : 'файл'}</span></td><td>${esc(GEN.permText(n))}</td></tr>`).join('');
   main.innerHTML = `<section class="band exam opd">
   <div class="opd-grid">
@@ -346,7 +349,7 @@ function renderOpd() {
       <div class="scroll"><table class="tbl spec"><thead><tr><th>Файл</th><th>Содержимое</th></tr></thead><tbody>${content}</tbody></table></div>
       <h3>3) Права доступа</h3>
       <div class="scroll"><table class="tbl spec"><thead><tr><th>Объект</th><th>Права</th></tr></thead><tbody>${perms}</tbody></table></div>
-      <p class="hint">Многострочное содержимое: <code>echo -e "строка1\\nстрока2" &gt; файл</code></p>
+      <p class="hint">Длинная строка может переноситься на экране. Число строк указано под содержимым. Для настоящего перевода строки используйте <code>echo -e "строка1\\nстрока2" &gt; файл</code></p>
     </div>
     <div class="termwrap">
       <div class="term-title">student@helios: ~</div>
@@ -744,9 +747,9 @@ function renderResult() {
       `<div class="sheet task"><h2>Задание 1</h2>
        <label class="chk"><input type="checkbox" id="onlyBad" checked> Показывать только ошибки</label>
        <div class="scroll"><table class="tbl stack check" id="chkTbl"><thead><tr><th>Путь</th><th>Проверка</th><th>Ожидалось</th><th>У вас</th><th></th></tr></thead><tbody>
-       ${g.items.map(i => `<tr class="${i.ok ? 'ok' : 'bad'}"><td class="path">${esc(i.path)}</td><td>${esc(i.what)}</td><td>${esc(i.exp).replace(/\n/g, '<br>')}</td><td>${esc(i.got).replace(/\n/g, '<br>')}</td><td>${i.ok ? '✓' : '✗'}</td></tr>`).join('')}
+       ${g.items.map(i => `<tr class="${i.ok ? 'ok' : 'bad'}"><td class="path">${esc(i.path)}</td><td>${esc(i.what)}</td><td>${i.what === 'Содержимое' ? fileTextHtml(i.exp) : esc(i.exp)}</td><td>${i.what === 'Содержимое' && i.got !== '—' && i.got !== '(пусто)' ? fileTextHtml(i.got) : esc(i.got)}</td><td>${i.ok ? '✓' : '✗'}</td></tr>`).join('')}
        </tbody></table></div>${bad.length ? '' : '<p class="okmsg">Дерево, содержимое и права полностью совпадают с заданием.</p>'}
-       <h3>Возможное решение</h3><div class="copyrow"><button class="btn" id="copySol">Скопировать</button></div><pre class="code sol" id="sol">${esc(GEN.refSolution(d.nodes))}</pre></div>
+       <h3>Возможное решение</h3><div class="copyrow"><button class="btn" id="copySol">Скопировать</button></div><pre class="code sol" id="sol" translate="no">${esc(GEN.refSolution(d.nodes))}</pre></div>
        <div class="sheet task"><h2>Задание 2: A = ${d.A}, B = ${d.B}</h2>
        <div class="scroll"><table class="tbl"><thead><tr><th>Поле</th><th>Ожидалось</th><th>У вас</th><th></th></tr></thead><tbody>
        ${g.fx.map(x => `<tr class="${x.ok ? 'ok' : 'bad'}"><td>${x.l}</td><td><code>${esc(x.exp)}</code></td><td><code>${esc(x.got || '—')}</code></td><td>${x.ok ? '✓' : '✗'}</td></tr>`).join('')}
