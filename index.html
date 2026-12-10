@@ -659,14 +659,17 @@ function refSolution(nodes) {
   return out.join('\n');
 }
 
-function normC(s) { return String(s || '').replace(/\r/g, '').split('\n').map(l => l.trim().replace(/\s+/g, ' ')).join('\n').replace(/\n+$/, '').trim(); }
 function gradeTree(lookup, nodes) {
   const items = [];
   nodes.forEach(n => {
     const g = lookup(n.path), kind = n.type === 'd' ? 'каталог' : 'файл';
     const okType = g && ((g.t === 'd') === (n.type === 'd'));
     items.push({ path: n.path, what: 'Создан ' + kind, ok: !!okType, exp: kind, got: !g ? 'нет' : g.t === 'd' ? 'каталог' : 'файл' });
-    if (n.type === 'f') items.push({ path: n.path, what: 'Содержимое', ok: !!okType && normC(g.d) === normC(n.content), exp: n.content, got: okType ? (g.d || '(пусто)').replace(/\n$/, '') : '—' });
+    if (n.type === 'f') {
+      // Разрешаем завершающий перевод строки, который добавляет echo.
+      const content = okType ? (g.d || '').replace(/\n$/, '') : '';
+      items.push({ path: n.path, what: 'Содержимое', ok: !!okType && content === n.content, exp: n.content, got: okType ? content || '(пусто)' : '—' });
+    }
     if (n.mode != null) items.push({ path: n.path, what: 'Права', ok: !!g && (g.m & 511) === n.mode, exp: modeStr(n.mode) + ' (' + octStr(n.mode) + ')', got: g ? modeStr(g.m) + ' (' + octStr(g.m) + ')' : '—' });
   });
   return items;
