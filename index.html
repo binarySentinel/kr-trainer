@@ -611,19 +611,6 @@ function fileContent(R) {
 }
 function modeStr(m) { let s = ''; for (let sh = 6; sh >= 0; sh -= 3) { const d = (m >> sh) & 7; s += (d & 4 ? 'r' : '-') + (d & 2 ? 'w' : '-') + (d & 1 ? 'x' : '-'); } return s; }
 function octStr(m) { return (m & 511).toString(8).padStart(3, '0'); }
-function verbal(m, dir) {
-  const W = [['владелец', 'должен', 'не имеет'], ['группа-владелец', 'должна', 'не имеет'], ['остальные пользователи', 'должны', 'не имеют']];
-  const obj = dir ? 'директорию' : 'файл';
-  return [6, 3, 0].map((sh, k) => {
-    const d = (m >> sh) & 7, acts = [];
-    if (d & 4) acts.push('читать ' + obj);
-    if (d & 2) acts.push('записывать ' + obj);
-    if (d & 1) acts.push(dir ? 'переходить в директорию' : 'исполнять файл');
-    if (!acts.length) return W[k][0] + ' ' + W[k][2] + ' никаких прав';
-    const t = acts.length > 1 ? acts.slice(0, -1).join(', ') + ' и ' + acts[acts.length - 1] : acts[0];
-    return W[k][0] + ' ' + W[k][1] + ' ' + t;
-  }).join('; ');
-}
 function buildTree(R) {
   for (let attempt = 0; attempt < 500; attempt++) {
     const used = new Set(), nodes = [{ path: 'lab0', type: 'd' }];
@@ -650,7 +637,7 @@ function buildTree(R) {
       let m;
       if (n.type === 'd') m = (R.pick([7, 7, 5, 3, 1, 6, 5, 3]) << 6) | (R.int(0, 7) << 3) | R.int(0, 7);
       else m = (R.pick([4, 6, 6, 4, 0, 2]) << 6) | (R.pick([0, 4, 6, 0, 2, 4]) << 3) | R.pick([0, 4, 6, 0, 2, 4]);
-      n.mode = m; n.fmt = R.pick(['oct', 'sym', 'verb']);
+      n.mode = m; n.fmt = R.pick(['oct', 'sym']);
     });
     nodes.sort((a, b) => a.path < b.path ? -1 : 1);
     return nodes;
@@ -658,9 +645,7 @@ function buildTree(R) {
   throw new Error('tree');
 }
 function permText(n) {
-  if (n.fmt === 'oct') return octStr(n.mode);
-  if (n.fmt === 'sym') return modeStr(n.mode);
-  return verbal(n.mode, n.type === 'd');
+  return n.fmt === 'oct' ? octStr(n.mode) : modeStr(n.mode);
 }
 function refSolution(nodes) {
   const out = ['cd ~', '# 1) создаём каталоги'];
