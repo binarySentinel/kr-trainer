@@ -356,7 +356,7 @@ function landing(){
  $('#intro').innerHTML='<p>10 частей по 8 заданий · 40 минут · в среднем 30 секунд на ответ. В каждой части один тип заданий. Ответ можно изменить до сдачи. По истечении времени работа проверяется автоматически.</p><label>Вариант <select id="version">'+range(0,20).map(i=>'<option value="'+i+'" '+(i===variant?'selected':'')+'>№ '+(i+1)+'</option>').join('')+'</select></label><button onclick="start(+document.getElementById(\'version\').value)">Начать контрольную</button>'
  $('#body').innerHTML=titles.slice(0,10).map((t,i)=>'<p>'+(i+1)+'. '+t+'</p>').join('')
 }
-function topicButtons(arr){return '<div class="grid">'+arr.map(i=>'<button onclick="train('+i+')">'+titles[i]+' · '+pools[i].length+'</button>').join('')+'</div>'}
+function topicButtons(arr){return '<div class="grid">'+arr.map(i=>'<button onclick="train('+i+')">'+titles[i]+'</button>').join('')+'</div>'}
 function train(i){show(1);topic=i;$('#intro').innerHTML='<button onclick="show(1)">← Все темы</button><h2>'+titles[i]+'</h2><p>Без таймера · ответы проверяются сразу.</p>';run(shuffle([...pools[i]]))}
 function part(j){if(m!==2||!deadline||j%8)return '';let i=j/8;return '<h2 id="part'+i+'">Часть '+(i+1)+' · '+titles[i]+'</h2>'}
 function result(expired){
@@ -374,7 +374,7 @@ topic=-1;
 m=k;$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
 view.innerHTML='<h2>'+tabs[k]+'</h2><div id="intro"></div><div id="bar"></div><div id="status" role="status"></div><div id="body"></div>'
 if(!k){$('#intro').innerHTML='<input type="search" placeholder="Поиск по теме или дате" aria-label="Поиск по теме или дате" oninput="lessons(this.value)">';lessons('')}
-if(k===1){$('#intro').innerHTML='<p>Выберите тему для тренировки без таймера. Число рядом с темой показывает количество заданий.</p>'+topicButtons(range(0,titles.length))+'<button onclick="this.parentNode.innerHTML= &quot;Повторение всех тем&quot;;run(range(0,26))">Повторение всех тем · 26</button>'}
+if(k===1){$('#intro').innerHTML='<p>Выберите тему для тренировки без таймера.</p>'+topicButtons(range(0,titles.length))+'<button onclick="this.parentNode.innerHTML= &quot;Повторение всех тем&quot;;run(range(0,26))">Повторение всех тем</button>'}
 if(k===2)landing()
 if(k===4){
 $('#intro').innerHTML='<p>Ответьте вслух своими словами, затем выберите подходящий вариант. В тренировке 18 вопросов по темам занятий и 30 заданий на слова и выражения по теме «Изобретения и открытия».</p>'
