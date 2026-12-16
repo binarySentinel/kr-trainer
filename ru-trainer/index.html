@@ -2,10 +2,10 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#142442;font:16px/1.55 system-ui}header{background:white;border-bottom:1px solid #dfe5ee}main,footer,header div{width:min(920px,92%);margin:auto}header div,summary,nav{display:flex;align-items:center;gap:14px}header div{padding:16px 0;font-weight:750;font-size:19px}b,button{background:#274cc9;color:white;padding:10px 16px;border-radius:10px}b{padding:6px 11px}small,footer,p{color:#51617b}small{margin-left:auto;font-size:14px}section{margin:26px 0 12px;padding:28px;background:radial-gradient(circle at 98% 140%,#527dfa 0 22%,transparent 22.2%),radial-gradient(circle at 98% 140%,#365fe1 0 34%,transparent 34.2%),#203fba;color:white;border-radius:18px}h1{margin:0;font-size:clamp(26px,5vw,39px);letter-spacing:-1px}section div{max-width:70%}button,input{font:inherit;min-height:44px;border:0}button,summary{cursor:pointer;font-weight:600}button:hover{filter:brightness(.91)}nav{gap:4px;padding:9px 0;flex-wrap:wrap}nav button{background:transparent;color:#53617c}nav .on,em{background:#e2ebff;color:#2146bf}em{font:600 14px system-ui;padding:9px;border-radius:9px}details,article,input{background:white;border:1px solid #dce3ee;border-radius:12px;padding:16px;margin:10px 0}summary:after{content:'+';margin-left:auto;color:#274cc9;font-size:22px}details[open] summary:after{content:'−'}input{width:100%;padding:11px}article{margin:14px 0}footer{margin:36px auto;padding:18px 0;border-top:1px solid #dae1ed;font-size:14px}a{color:#2449bb}output{display:block;color:#a14020}.good{color:#007354}progress{accent-color:#28755e;vertical-align:middle;width:110px}h2{font-size:21px}label{display:block;margin:10px 0} @media(max-width:580px){section{padding:18px}section div{max-width:90%}nav button{padding:8px;font-size:14px}summary{gap:9px}details{padding:12px}small{font-size:12px}}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.grid button{text-align:left;background:#f6f8ff;color:#203356;border:1px solid #d5dff2;font-weight:500;overflow-wrap:anywhere}.grid .sel{background:#e2ebff;border-color:#264dcc}.grid .yes{background:#dcf7ed;color:#07563e;border-color:#169768}.grid .no{background:#ffebe8;color:#8f2a22;border-color:#d97c72}button:disabled{cursor:default;opacity:1}button:focus-visible{outline:3px solid orange}nav button{padding:10px 12px}summary span{min-width:0;overflow-wrap:anywhere}article p{margin-bottom:0}section div{max-width:76%}#status{margin:12px 0}footer{overflow-wrap:anywhere}@media(max-width:640px){.grid{grid-template-columns:1fr}nav button{padding:8px}header div{font-size:16px;gap:8px}section div{max-width:100%}section{background:#203fba}}
-</style>
+footer{text-align:center}footer strong{display:block;color:#193eac;font-size:18px;margin-top:12px}footer aside{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:20px}footer aside span{margin-left:auto}select{font:inherit;padding:12px;border:1px solid #bdcfee;border-radius:10px;color:#213d96;background:white;max-width:100%}#extra button{margin:3px}nav{gap:2px}nav button{font-size:15px;padding:8px}article{scroll-margin:10px}</style>
 <header><div><b>Я</b> Русский язык <small>1 курс · 1 семестр</small></div></header>
 <main><section><h1>Русский язык</h1><div>Подготовка к занятиям, контрольным работам и экзаменам для иностранных студентов ИТМО.</div></section><nav></nav><div id="view"></div></main>
-<footer>Все учебные материалы, использованные при создании сайта, предоставила наш преподаватель русского языка <strong>Оксана Алексеевна Колегова</strong> · <a href="mailto:oakolegova@itmo.ru">oakolegova@itmo.ru</a><br>Независимый студенческий проект.</footer>
+<footer>Все учебные материалы, использованные при создании сайта, предоставила наш преподаватель русского языка <strong>Оксана Алексеевна Колегова</strong><a href="mailto:oakolegova@itmo.ru">oakolegova@itmo.ru</a><aside>© 2026. Все права защищены.<span>Независимый студенческий проект.</span></aside></footer>
 <script>
 const data=`Университет|Окно — свободное время между парами. Конспект — краткая запись лекции. Говорим «на первом курсе», «на факультете», «в университете».
 Я учусь на первом …|курсе|курс|курса|курсом
@@ -99,21 +99,185 @@ const oral=`Где вы учитесь и почему выбрали ИТМО?|
 Назовите изобретение и женщину, которая его создала.|Джозефина Кокрейн создала механическую посудомоечную машину.
 Что такое браузер? Приведите пример.|Это программа для просмотра сайтов, например «Яндекс Браузер».`.split('\n').map(l=>l.split('|'))
 oral.forEach(([p,a],i)=>q.push([p,a,...[4,8,12].map(j=>oral[(i+j)%18][1])]))
-const $=s=>document.querySelector(s),view=$('#view'),tabs=['Уроки','Практика','Контрольные работы','Итоговый письменный тест','Устная часть'],range=(start,n)=>Array.from({length:n},(_,i)=>start+i)
+const $=s=>document.querySelector(s),view=$('#view'),tabs=['Уроки','Практика','Контрольные работы','Письменный тест','Устная часть','Аудирование','Изобретения'],range=(start,n)=>Array.from({length:n},(_,i)=>start+i)
+const dates=['08.09','14.09 · 21.09','14.09 · 05.10','05.10','05.10 · 12.10','26.10','26.10 · 02.11','02.11 · 09.11','09.11','09.11 · 23.11 · 30.11','23.11 · 07.12','13.11 · 20.11','04.12 · 11.12']
+const rows=s=>s.split('\n').map(l=>l.split('|'))
+const words=rows(`изобретение|новое устройство или способ, созданный человеком
+делать открытие|обнаруживать ранее неизвестное явление или закономерность
+запатентовать|получить патент на разработку
+усовершенствовать|улучшить уже существующее решение
+прорыв|значительный шаг вперёд в развитии какой-либо области
+вдохновлять|вызывать желание творить и действовать
+экспериментировать|проводить опыты, проверять разные способы
+облегчить жизнь|сделать повседневные дела проще
+пользоваться спросом|быть востребованным у покупателей
+внедрить|ввести разработку в практическое использование
+приписывать кому-либо|считать кого-то автором идеи или поступка
+предшественник|тот, кто был раньше другого, или то, что существовало до чего-либо
+конкурентоспособный|способный успешно соперничать с аналогами
+революционизировать|коренным образом изменить целую область
+предсказывать будущее|говорить заранее о том, что произойдёт`)
+const campus=rows(`конспект|краткая запись содержания лекции
+общежитие|здание для проживания студентов
+декан|руководитель факультета
+первокурсник|студент первого курса
+одногруппник|студент из той же учебной группы
+зачётная книжка|документ для записи результатов зачётов и экзаменов
+расписание|план занятий с указанием времени
+окно|свободное время между занятиями
+семестр|одна из двух основных частей учебного года
+каникулы|период отдыха между учебными периодами
+абитуриент|человек, поступающий в вуз
+стипендия|регулярная денежная выплата студенту за учёбу
+читальный зал|помещение библиотеки для работы с книгами
+аудитория|помещение для занятий в вузе
+лабораторная работа|учебное задание с проведением опыта или практического исследования
+пересдача|повторная сдача экзамена или зачёта
+преподаватель|человек, который ведёт занятия
+выпускник|человек, окончивший учебное заведение
+студенческий билет|документ, подтверждающий статус студента
+курсовая работа|самостоятельное исследование по учебной дисциплине`)
+const tech=rows(`бит|минимальная двоичная единица информации
+браузер|программа для просмотра сайтов
+архиватор|программа для упаковки файлов в архив
+гиперссылка|элемент страницы для перехода к другому ресурсу
+видеокарта|устройство для обработки графики
+монитор|экран для вывода изображения
+клавиатура|устройство с клавишами для ввода текста
+микрофон|устройство для ввода звука
+принтер|устройство для печати на бумаге
+сканер|устройство для получения цифровой копии бумажного документа
+курсор|указатель позиции на экране
+буфер обмена|место для временного хранения скопированных данных
+алгоритм|последовательность действий для решения задачи
+драйвер|программа для взаимодействия системы с устройством
+пароль|секретная комбинация символов для входа
+аутентификация|проверка подлинности пользователя
+абзац|часть текста, начинающаяся с новой строки
+форматирование текста|оформление текста с помощью шрифтов и выравнивания
+программист|специалист, который пишет программы
+тестировщик|специалист по проверке программ и поиску ошибок`)
+function add(prompt,opts){return q.push([prompt,...opts])-1}
+function four(arr,i){return [0,1,3,7].map(d=>arr[(i+d)%arr.length])}
+function vocab(arr,i,rev){let [w,d]=arr[i];return add(rev?'Подберите термин по определению «'+d+'».':'Что означает «'+w+'»?',four(arr,i).map(x=>x[rev?0:1]))}
+const dictionary=[0,1].map(r=>words.map((_,i)=>vocab(words,i,r)))
+const actions=rows(`проверять|проверить|код|проверка кода|проверяется|проверен
+создавать|создать|сайт|создание сайта|создаётся|создан
+изучать|изучить|язык|изучение языка|изучается|изучен
+загружать|загрузить|файл|загрузка файла|загружается|загружен
+переводить|перевести|текст|перевод текста|переводится|переведён
+решать|решить|задачу|решение задачи|решается|решена
+устанавливать|установить|программу|установка программы|устанавливается|установлена
+разрабатывать|разработать|модель|разработка модели|разрабатывается|разработана
+строить|построить|дом|строительство дома|строится|построен
+отправлять|отправить|письмо|отправка письма|отправляется|отправлено
+открывать|открыть|окно|открытие окна|открывается|открыто
+сохранять|сохранить|изображение|сохранение изображения|сохраняется|сохранено
+обновлять|обновить|систему|обновление системы|обновляется|обновлена
+проводить|провести|опыт|проведение опыта|проводится|проведён
+обрабатывать|обработать|данные|обработка данных|обрабатываются|обработаны
+собирать|собрать|материалы|сбор материалов|собираются|собраны
+записывать|записать|лекцию|запись лекции|записывается|записана
+печатать|напечатать|отчёт|печать отчёта|печатается|напечатан
+исправлять|исправить|ошибки|исправление ошибок|исправляются|исправлены
+сравнивать|сравнить|результаты|сравнение результатов|сравниваются|сравнены`)
+const people='студент декан аспирант программист инженер лаборант переводчик сосед куратор экономист математик физик химик аналитик тестировщик разработчик лектор профессор биолог дизайнер'
+const jobs=people.split(' '),forms=['а','у','ом','е'],cases=['В аудитории нет …','После пары я подойду к …','Завтра я встречусь с …','Мы говорили о …']
+const counts=rows(`студент|студента|студентов
+этаж|этажа|этажей
+компьютер|компьютера|компьютеров
+учебник|учебника|учебников
+проект|проекта|проектов
+экзамен|экзамена|экзаменов
+стул|стула|стульев
+корпус|корпуса|корпусов
+день|дня|дней
+час|часа|часов`)
+const subjects=rows(`физику|физикой|физике|физика
+химию|химией|химии|химия
+математику|математикой|математике|математика
+информатику|информатикой|информатике|информатика
+биологию|биологией|биологии|биология
+алгебру|алгеброй|алгебре|алгебра
+геометрию|геометрией|геометрии|геометрия
+историю|историей|истории|история
+экономику|экономикой|экономике|экономика
+механику|механикой|механике|механика`)
+function paper(v,w){
+let a=[],b=(v+(w?7:0))%20
+for(let j=0;j<4;j++){
+let i=(b+j*5)%20
+a.push(vocab(w?tech:campus,i,(v+j)%2))
+let noun=jobs[(b+j*3)%20]
+a.push(add(cases[j]+' ('+noun+')',range(0,4).map(k=>noun+forms[(k+j)%4])))
+let [x,y,z,t,p,r]=actions[i]
+a.push(add(['Я начал ','Мы продолжаем ','Завтра я буду ','Они перестали '][j]+'… '+z+'.',[x,y,p,r]))
+let h=(i+2)%20
+a.push(add('Назовите процесс «'+actions[h][0]+' '+actions[h][2]+'».',four(actions,h).map(t=>t[3])))
+let f=actions[(i+4)%20],n=['Код','Сайт','Язык','Файл','Текст','Задача','Программа','Модель','Дом','Письмо','Окно','Изображение','Система','Опыт','Данные','Материалы','Лекция','Отчёт','Ошибки','Результаты'][(i+4)%20]
+a.push(add(j%2?n+' уже …. Выберите краткое причастие от «'+f[1]+'».':n+' сейчас …. Передайте процесс глаголом на -ся от «'+f[0]+'».',j%2?[f[5],f[4],f[0],f[1]]:[f[4],f[5],f[0],f[1]]))
+}
+for(let j=0;j<3;j++){
+let num=[21,32,15,41,23,12,51,24,17,31,42,11,61,33,25,71,34,14,81,22][(b+j*6)%20],c=counts[(b*3+j)%10],k=num>=11&&num<=14?2:num%10===1?0:num%10<=4?1:2
+a.push(add('Выберите форму существительного. '+num+' …',[c[k],c[(k+1)%3],c[(k+2)%3],['студентами','этажами','компьютерами','учебниками','проектами','экзаменами','стульями','корпусами','днями','часами'][(b*3+j)%10]]))
+let s=subjects[(b+j*3)%10]
+a.push(add(['Я изучаю …','Я занимаюсь …','Преподаватель учит нас …'][j]+' ('+s[3]+')',range(0,4).map(l=>s[(j+l)%4])))
+}
+return a.concat(range(0,4).map(j=>(w?42:26)+(v+4*j)%16))}
+const papers=[0,1].map(w=>range(0,20).map(v=>paper(v,w)))
+const stories=rows(`Анна|в понедельник|в девять|в библиотеке|алгебре|конспект|сдать книгу|в кафе|на метро
+Михаил|во вторник|в десять|в лаборатории|физике|ноутбук|проверить прибор|в общежитие|на автобусе
+Лена|в среду|в одиннадцать|в аудитории|химии|тетрадь|обсудить опыт|в музей|пешком
+Иван|в четверг|в двенадцать|в коворкинге|информатике|план проекта|написать код|в парк|на трамвае
+Ольга|в пятницу|в два|в деканате|истории|список вопросов|получить справку|в столовую|на велосипеде
+Артём|в субботу|в три|в музее|биологии|фотоаппарат|сделать снимки|в библиотеку|на такси
+Мария|в воскресенье|в четыре|в общежитии|геометрии|линейку|построить чертёж|в кино|на троллейбусе
+Олег|в понедельник|в пять|в кафе|экономике|таблицу|сравнить цены|на стадион|пешком
+Ирина|в среду|в десять|в читальном зале|литературе|словарь|перевести текст|на выставку|на метро
+Денис|в пятницу|в девять|в мастерской|механике|модель|собрать механизм|в бассейн|на автобусе
+Вера|в четверг|в три|в библиотеке|русскому языку|учебник|повторить падежи|в театр|на трамвае
+Павел|во вторник|в два|в лаборатории|робототехнике|датчик|испытать робота|в спортзал|на метро
+София|в субботу|в одиннадцать|в аудитории|астрономии|карту звёздного неба|подготовить доклад|в планетарий|пешком
+Никита|в пятницу|в четыре|в коворкинге|программированию|план занятия|найти ошибку|в кафе|на велосипеде
+Дарья|в понедельник|в двенадцать|в музее|дизайну|альбом|нарисовать эскиз|в студию|на такси
+Максим|в среду|в пять|в общежитии|математике|калькулятор|решить задачу|в парк|на автобусе
+Полина|во вторник|в девять|в кафе|географии|атлас|составить маршрут|на вокзал|на метро
+Роман|в воскресенье|в три|в читальном зале|философии|статью|обсудить тезис|в музей|пешком
+Алина|в четверг|в одиннадцать|в мастерской|архитектуре|макет|показать проект|в кино|на трамвае
+Сергей|в субботу|в десять|в лаборатории|электронике|плату|проверить схему|в общежитие|на автобусе`)
+const audioSets=stories.map(([name,day,time,where,topic,item,goal,next,ride],i)=>{
+let lines=['Привет! Меня зовут '+name+'.','Встречаемся '+day+' '+time+' '+where+'.','У нас занятие по '+topic+'. Мне нужно взять с собой '+item+'.','Моя цель — '+goal+'.','После занятия я отправлюсь '+next+'. До места встречи я доберусь '+ride+'.']
+if(i%3===1)lines=[lines[0],lines[2],lines[3],lines[1],lines[4]]
+if(i%3===2)lines=[lines[0],lines[1],lines[4],lines[2],lines[3]]
+return [lines.join(' '),['Как зовут рассказчика?','В какой день состоится встреча?','Во сколько она начнётся?','Где пройдёт встреча?','По какому предмету занятие?','Что нужно взять с собой?','Какова цель рассказчика?','Куда рассказчик отправится после занятия?','Как рассказчик доберётся до встречи?'].map((p,j)=>add(p,[...new Set(range(0,20).map(k=>stories[(i+k)%20][j]))].slice(0,4)))]})
+let voice
+function stopAudio(){if('speechSynthesis' in window)window.speechSynthesis.cancel()}
+function play(rate){stopAudio();let note=$('#note');note.textContent='Если звука нет, откройте текст или установите русский голос на устройстве.'
+if(!window.speechSynthesis)return
+voice=new SpeechSynthesisUtterance(audioSets[variant][0]);voice.lang='ru-RU';voice.rate=rate
+let ru=speechSynthesis.getVoices().find(v=>/^ru/i.test(v.lang));if(ru)voice.voice=ru
+speechSynthesis.speak(voice)}
+function selectSet(i){
+stopAudio();variant=i
+$('#extra').innerHTML=m===5?'<article><button onclick="play(1)">▶ Слушать</button> <button onclick="play(.75)">Медленно</button> <button onclick="stopAudio()">Стоп</button><p id="note">Озвучивание средствами браузера.</p><details><summary>Текст для самопроверки</summary>'+audioSets[i][0]+'</details></article>':''
+run(m===5?audioSets[i][1]:m===6?dictionary[i]:papers[m-2][i])}
+
 let m,ids,answers,graded,done={},variant
 try{done=JSON.parse(localStorage.getItem('rus2'))||{}}catch{}
 function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function show(k){
-m=k;variant=0;$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
+stopAudio();m=k;variant=0;$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
 view.innerHTML='<h2>'+tabs[k]+'</h2><div id="intro"></div><div id="status" role="status"></div><div id="body"></div>'
 if(!k){$('#intro').innerHTML='<input type="search" placeholder="Поиск по темам" aria-label="Поиск по темам" oninput="lessons(this.value)">';lessons('')}
 if(k===1)run(range(0,26))
 if(k===4){$('#intro').textContent='Выберите ответ, который подходит по смыслу. Затем ответьте вслух своими словами.';run(shuffle(range(58,18)))}
-if(k===2||k===3){$('#intro').innerHTML='<p>'+(k===2?'КР № 1 · Лексика университета, падежи, глаголы и пассивные конструкции.':'Повторение за семестр · Определения, терминология, грамматика и преобразование предложений.')+' Тренировочные варианты по материалам занятий. Проверка в конце.</p><div class="grid">'+[0,1].map(i=>'<button onclick="exam('+i+')">Вариант '+(i+1)+'</button>').join('')+'</div>';exam(0)}
+if([2,3,5,6].includes(k)){
+let desc={2:'КР № 1 · Лексика университета, падежи, глаголы и пассивные конструкции.',3:'Термины, определения и грамматика за семестр.',5:'Прослушайте рассказ и выберите ответы на 9 вопросов.',6:'Изобретения и открытия · 15 слов и выражений.'}
+$('#intro').innerHTML='<p>'+desc[k]+(k<4?' 20 тренировочных вариантов по 30 вопросов. Проверка в конце.':'')+'</p><label>'+(k===6?'Режим':'Выберите вариант')+'　<select onchange="selectSet(+this.value)">'+(k===6?['Слово → значение','Значение → слово']:range(1,20).map(n=>'Вариант '+n)).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></label><div id="extra"></div>'+(k===6?'<details><summary>Словарь</summary>'+words.map(([a,b])=>'<p><strong>'+a+'</strong> — '+b+'</p>').join('')+'</details>':'')
+selectSet(0)}
 scrollTo(0,0)}
-function lessons(v){$('#body').innerHTML=units.map(([t,r],i)=>(t+r).toLowerCase().includes(v.trim().toLowerCase())?'<details><summary><em>'+String(i+1).padStart(2,'0')+'</em><span>'+t+'</span></summary><p>'+r+'</p><button onclick="show(1);run(['+2*i+','+(2*i+1)+'])">Закрепить тему</button></details>':'').join('')||'Темы не найдены.'}
-function exam(i){variant=i;document.querySelectorAll('#intro button').forEach((b,j)=>b.className=i===j?'sel':'');run(range((m===2?26:42)+8*i,8))}
-function isTest(){return m===2||m===3}
+function lessons(v){$('#body').innerHTML=units.map(([t,r],i)=>(dates[i]+t+r).toLowerCase().includes(v.trim().toLowerCase())?'<details><summary><em>'+String(i+1).padStart(2,'0')+'</em><span>'+t+'<br><small>'+dates[i]+'</small></span></summary><p>'+r+'</p><button onclick="show(1);run(['+2*i+','+(2*i+1)+'])">Закрепить тему</button></details>':'').join('')||'Темы не найдены.'}
+function isTest(){return m===2||m===3||m===5}
 function run(arr){ids=arr;answers={};graded=false;$('#body').innerHTML=ids.map((n,i)=>'<article id="r'+n+'"><small>'+(i+1)+' из '+ids.length+(n<26?' · '+units[n>>1][0]:'')+'</small><div><strong>'+q[n][0]+'</strong></div><div class="grid">'+shuffle([1,2,3,4]).map((a,j)=>'<button aria-pressed="false" data-a="'+a+'" onclick="choose('+n+','+a+')">'+'АБВГ'[j]+'. '+q[n][a]+'</button>').join('')+'</div><output aria-live="polite"></output></article>').join('')+'<button id="finish" onclick="finish()">'+(isTest()?'Проверить работу':'Показать результат')+'</button>';statusLine()}
 function statusLine(){let c=Object.keys(answers).length;$('#status').innerHTML='<progress value="'+c+'" max="'+ids.length+'"></progress> Выбрано '+c+' из '+ids.length+(m===1?' · Решено за всё время '+Object.keys(done).length+' из 26':'')}
 function choose(n,a){if(graded)return;answers[n]=a;if(m===1&&a===1){done[n]=1;try{localStorage.setItem('rus2',JSON.stringify(done))}catch{}}paint(n,!isTest());statusLine()}
