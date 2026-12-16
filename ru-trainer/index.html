@@ -2,7 +2,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#142442;font:16px/1.55 system-ui}header{background:white;border-bottom:1px solid #dfe5ee}main,footer,header div{width:min(920px,92%);margin:auto}header div,summary,nav{display:flex;align-items:center;gap:14px}header div{padding:16px 0;font-weight:750;font-size:19px}b,button{background:#274cc9;color:white;padding:10px 16px;border-radius:10px}b{padding:6px 11px}small,footer,p{color:#51617b}small{margin-left:auto;font-size:14px}section{margin:26px 0 12px;padding:28px;background:radial-gradient(circle at 98% 140%,#527dfa 0 22%,transparent 22.2%),radial-gradient(circle at 98% 140%,#365fe1 0 34%,transparent 34.2%),#203fba;color:white;border-radius:18px}h1{margin:0;font-size:clamp(26px,5vw,39px);letter-spacing:-1px}section div{max-width:70%}button,input{font:inherit;min-height:44px;border:0}button,summary{cursor:pointer;font-weight:600}button:hover{filter:brightness(.91)}nav{gap:4px;padding:9px 0;flex-wrap:wrap}nav button{background:transparent;color:#53617c}nav .on,em{background:#e2ebff;color:#2146bf}em{font:600 14px system-ui;padding:9px;border-radius:9px}details,article,input{background:white;border:1px solid #dce3ee;border-radius:12px;padding:16px;margin:10px 0}summary:after{content:'+';margin-left:auto;color:#274cc9;font-size:22px}details[open] summary:after{content:'−'}input{width:100%;padding:11px}article{margin:14px 0}footer{margin:36px auto;padding:18px 0;border-top:1px solid #dae1ed;font-size:14px}a{color:#2449bb}output{display:block;color:#a14020}.good{color:#007354}progress{accent-color:#28755e;vertical-align:middle;width:110px}h2{font-size:21px}label{display:block;margin:10px 0} @media(max-width:580px){section{padding:18px}section div{max-width:90%}nav button{padding:8px;font-size:14px}summary{gap:9px}details{padding:12px}small{font-size:12px}}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.grid button{text-align:left;background:#f6f8ff;color:#203356;border:1px solid #d5dff2;font-weight:500;overflow-wrap:anywhere}.grid .sel{background:#e2ebff;border-color:#264dcc}.grid .yes{background:#dcf7ed;color:#07563e;border-color:#169768}.grid .no{background:#ffebe8;color:#8f2a22;border-color:#d97c72}button:disabled{cursor:default;opacity:1}button:focus-visible{outline:3px solid orange}nav button{padding:10px 12px}summary span{min-width:0;overflow-wrap:anywhere}article p{margin-bottom:0}section div{max-width:76%}#status{margin:12px 0}footer{overflow-wrap:anywhere}@media(max-width:640px){.grid{grid-template-columns:1fr}nav button{padding:8px}header div{font-size:16px;gap:8px}section div{max-width:100%}section{background:#203fba}}
-footer{text-align:center}footer strong{display:block;color:#193eac;font-size:18px;margin-top:12px}footer aside{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:20px}footer aside span{margin-left:auto}select{font:inherit;padding:12px;border:1px solid #bdcfee;border-radius:10px;color:#213d96;background:white;max-width:100%}#extra button{margin:3px}nav{gap:2px}nav button{font-size:15px;padding:8px}article{scroll-margin:10px}</style>
+footer{text-align:center}footer strong{display:block;color:#193eac;font-size:18px;margin-top:12px}footer aside{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:20px}footer aside span{margin-left:auto}select{font:inherit;padding:12px;border:1px solid #bdcfee;border-radius:10px;color:#213d96;background:white;max-width:100%}#extra button{margin:3px}nav{gap:2px}nav button{font-size:15px;padding:8px}article{scroll-margin:10px}#bar:not(:empty){position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px;background:white;border:1px solid #d5dff2;border-radius:12px;box-shadow:0 4px 14px #18346b14}#clock{font-size:21px;font-variant-numeric:tabular-nums}#bar select{width:37%}.urgent{color:#b52015}h2,article{scroll-margin-top:95px}#bar button{padding:7px 10px}@media(max-width:550px){#bar select{width:29%;font-size:14px;padding:6px}#clock{font-size:17px}#meter{font-size:13px}#bar button{font-size:13px;padding:5px}}
+</style>
 <header><div><b>Я</b> Русский язык <small>1 курс · 1 семестр</small></div></header>
 <main><section><h1>Русский язык</h1><div>Подготовка к занятиям, контрольным работам и экзаменам для иностранных студентов ИТМО.</div></section><nav></nav><div id="view"></div></main>
 <footer>Все учебные материалы, использованные при создании сайта, предоставила наш преподаватель русского языка <strong>Оксана Алексеевна Колегова</strong><a href="mailto:oakolegova@itmo.ru">oakolegova@itmo.ru</a><aside>© 2026. Все права защищены.<span>Независимый студенческий проект.</span></aside></footer>
@@ -224,31 +225,184 @@ let s=subjects[(b+j*3)%10]
 a.push(add(['Я изучаю …','Я занимаюсь …','Преподаватель учит нас …'][j]+' ('+s[3]+')',range(0,4).map(l=>s[(j+l)%4])))
 }
 return a.concat(range(0,4).map(j=>(w?42:26)+(v+4*j)%16))}
-const papers=[0,1].map(w=>range(0,20).map(v=>paper(v,w)))
-function selectSet(i){run(papers[m-2][i])}
+const written=range(0,20).map(v=>paper(v,1))
+function selectSet(i){run(written[i])}
+const titles=['Лексика университета','Учить, изучать, учиться, научиться','Управление глаголов','Падежи и согласование','Числительные','Время и расписание','Вид глагола','Процесс · отглагольные существительные','Активные и пассивные конструкции','Определения · является, называют, представляет собой','Термины ИТ','Письмо преподавателю','День студента','Изобретения и открытия','Профессии']
+const links=[[0,1],[1,2],[3,2],[4,3],[5,4],[11,3],[6,1],[7,6],[14,2,7,8],[8],[9,10],[12,5],[13,8]]
+const pools=titles.map(()=>[])
+function put(i,p,a){pools[i].push(add(p,a))}
+function rotate(a,i){return a.slice(i).concat(a.slice(0,i))}
+for(let i=0;i<20;i++){
+ for(let rev of [0,1])for(let t of [0,10])pools[t].push(vocab(t?tech:campus,i,rev))
+ for(let j=0;j<4;j++)put(3,cases[j]+' (новый '+jobs[i]+')',rotate(forms.map((f,k)=>['нового','новому','новым','новом'][k]+' '+jobs[i]+f),j))
+ for(let j=0;j<10;j++){
+ let n=[1,2,5,11,12,14,21,23,30,31,42,45,51,63,74,89,101,111,113,124][i],k=n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2
+ put(4,'Заполните строку в списке. '+n+' … ('+counts[j][0]+')',rotate([...counts[j],['студентами','этажами','компьютерами','учебниками','проектами','экзаменами','стульями','корпусами','днями','часами'][j]],k))
+ }
+}
+subjects.forEach((s,i)=>{
+ ;['На первом курсе мы изучаем …','После занятий я занимаюсь …','Анна учит нас …','Мой любимый предмет — …'].forEach((p,j)=>put(2,p+' ('+s[3]+')',rotate(s,j)))
+ put(1,'В этом семестре мы … '+s[0]+' как отдельную дисциплину.',['изучаем','учимся','занимаемся','научились'])
+ put(1,'Преподаватель … студентов '+s[2]+'.',['учит','учится','изучает','занимается'])
+ put(1,'По пятницам я … '+s[1]+'.',['занимаюсь','учу','изучаю','учусь'])
+})
+for(let where of ['в ИТМО','на первом курсе','в магистратуре','в аспирантуре','по обмену в Москве','в вечерней школе'])put(1,'Я … '+where+'.',['учусь','научить','изучаюсь','учить'])
+const days=rows(`понедельник|понедельникам|понедельника|понедельником
+вторник|вторникам|вторника|вторником
+среду|средам|среды|средой
+четверг|четвергам|четверга|четвергом
+пятницу|пятницам|пятницы|пятницей
+субботу|субботам|субботы|субботой
+воскресенье|воскресеньям|воскресенья|воскресеньем`)
+days.forEach((d,i)=>['Экзамен пройдёт '+(i===1?'во':'в')+' …','По … мы пишем диктант.','До … нужно сдать отчёт.','Какой день идёт перед …?'].forEach((p,j)=>put(5,p+' ('+['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'][i]+')',rotate(d,j))))
+const objects='код сайт язык файл текст задача программа модель дом письмо окно изображение система опыт данные материалы лекция отчёт ошибки результаты'.split(' ')
+const active='проверяют создают изучают загружают переводят решают устанавливают разрабатывают строят отправляют открывают сохраняют обновляют проводят обрабатывают собирают записывают печатают исправляют сравнивают'.split(' ')
+const past='проверили создали изучили загрузили перевели решили установили разработали построили отправили открыли сохранили обновили провели обработали собрали записали напечатали исправили сравнили'.split(' ')
+const instr='кодом сайтом языком файлом текстом задачей программой моделью домом письмом окном изображением системой опытом данными материалами лекцией отчётом ошибками результатами'.split(' ')
+const cap=s=>s[0].toUpperCase()+s.slice(1)
+actions.forEach(([x,y,z,t,p,r],i)=>{
+ put(1,'Наконец я … '+x+' '+z+' самостоятельно. Теперь я умею это делать.',['научился','научили','изучил','занимаюсь'])
+ const [noun,g]=t.split(' '),obj=cap(objects[i]),other=actions[(i+7)%20][3].split(' ')[0]
+ put(7,'Замените глагол существительным со значением процесса. «'+cap(x)+' '+z+'» → …',[t,noun+' '+z,noun+' '+instr[i],x+' '+g])
+ put(7,'Восстановите глагольную конструкцию «'+t+'».',[x+' '+z,x+' '+g,x+' '+instr[i],actions[(i+7)%20][0]+' '+instr[i]])
+ put(6,'Мы '+['начали','продолжаем','перестали','будем'][i%4]+' … '+z+'.',[x,y,active[i],r])
+ put(6,'Выберите совершенный вид для обозначения результата. Нам удалось … '+z+'.',[y,x,past[i],p])
+ put(8,'Замените активную конструкцию пассивной, сохранив время и смысл. Студенты '+active[i]+' '+z+'.',[obj+' '+p+' студентами.',obj+' '+r+' студентами.',obj+' '+active[i]+' студентами.',obj+' '+p+' студентам.'])
+ put(8,'Передайте результат в пассивной форме. Студенты '+past[i]+' '+z+'.',[obj+' '+r+' студентами.',obj+' '+p+' студентами.',obj+' '+r+' студентов.',obj+' '+past[i]+' студентами.'])
+ put(8,'Выберите активную конструкцию с тем же смыслом. '+obj+' '+p+' студентами.',['Студенты '+active[i]+' '+z+'.','Студенты '+past[i]+' '+z+'.','Студентами '+active[i]+' '+z+'.','Студенты '+p+' '+z+'.'])
+})
+const defs=rows(`Браузер|программа|программой|программу|программы|для просмотра сайтов
+Клавиатура|устройство|устройством|устройство|устройства|для ввода текста
+Архиватор|программа|программой|программу|программы|для сжатия файлов
+Аутентификация|процедура|процедурой|процедуру|процедуры|проверки подлинности
+Стипендия|выплата|выплатой|выплату|выплаты|студенту
+Лекция|форма|формой|форму|формы|учебного занятия
+Бит|единица|единицей|единицу|единицы|измерения информации
+Гиперссылка|ссылка|ссылкой|ссылку|ссылки|на другой ресурс
+Библиотека|организация|организацией|организацию|организации|для хранения и выдачи книг
+Операционная система|программа|программой|программу|программы|для управления ресурсами компьютера`)
+const termForms=rows(`браузером|браузер|браузера|браузеру
+клавиатурой|клавиатура|клавиатуру|клавиатуры
+архиватором|архиватор|архиватора|архиватору
+аутентификацией|аутентификация|аутентификацию|аутентификации
+стипендией|стипендия|стипендию|стипендии
+лекцией|лекция|лекцию|лекции
+битом|бит|бита|биту
+гиперссылкой|гиперссылка|гиперссылку|гиперссылки
+библиотекой|библиотека|библиотеку|библиотеки
+операционной системой|операционная система|операционную систему|операционной системы`)
+defs.forEach(([term,n,t,a,g,tail],i)=>{
+ let opts=[n,t,a,g];if(i===1)opts[2]='устройству'
+ put(9,term+' является … '+tail+'.',rotate(opts,1))
+ put(9,term+' — это … '+tail+'.',opts)
+ put(9,term+' представляет собой … '+tail+'.',rotate(opts,i===1?0:2))
+ put(9,cap(a)+' '+tail+' называют …',termForms[i])
+ put(9,'Под … понимается '+n+' '+tail+'.',termForms[i])
+})
+pools[11].push(10,11);pools[12].push(22,23);pools[13].push(...dictionary.flat(),24,25);pools[14].push(16,17,49,57)
+const blockSize=8
+function build(v){return range(0,10).map(i=>{
+ let seed=(v+1)*3571+i*713+23
+ function mix(a){for(let j=a.length-1;j>0;j--){seed=seed*16807%2147483647;let k=seed%(j+1);[a[j],a[k]]=[a[k],a[j]]}return a}
+ let groups=i===1?[10,10,10,6,20]:i===8?[20,20,20]:i===9?[10,10,10,10,10]:[pools[i].length]
+ let offset=0,sets=groups.map(len=>{offset+=len;return mix(pools[i].slice(offset-len,offset))})
+ return mix(range(0,blockSize).map(j=>sets[(v+j)%sets.length].pop()))
+})}
+rows(`Как вежливо попросить о консультации?|Можно ли прийти к Вам на консультацию?|Жду Вас у себя через час.|Давай встретимся.|Приходи сегодня!
+Как подписать письмо преподавателю?|С уважением, Анна Иванова, группа 101|Твой друг|Угадай кто|Пока!
+Какую тему указать в письме о пересдаче алгебры?|Вопрос о пересдаче алгебры|Привет|Срочно!!!|Фотографии
+Подскажите, …, когда состоится зачёт.|пожалуйста|спасибо|здравствуйте|до свидания
+Я хотел бы уточнить … консультации.|время|временем|времени|времена
+Благодарю Вас … ответ.|за|к|от|из
+Я не смог прийти на занятие … болезни.|из-за|к|для|перед
+Прошу разрешить мне … работу завтра.|сдать|сдам|сдал|сдаю`).forEach(([p,...a])=>put(11,p,a))
+rows(`Кто обычно активнее по вечерам?|сова|жаворонок|первокурсник по определению|любой преподаватель
+Что значит «спал как убитый»?|спал очень крепко|не мог уснуть|часто просыпался|не ложился спать
+Пары начинаются в девять. Я прихожу без четверти девять. Во сколько я прихожу?|08:45|09:15|08:15|09:45
+Я встаю в семь, а брат в девять. На сколько я встаю раньше?|на два часа|на час|на три часа|на полчаса
+Что означает «я проспал первую пару»?|Я не проснулся вовремя и пропустил занятие.|Я пришёл первым.|Я отменил пару.|Я провёл занятие.
+После занятий я обычно … домой.|возвращаюсь|возвращается|возвращаемся|вернуться
+Утром мне легче работать, … вечером.|чем|что|как будто бы я|который
+Кто предпочитает рано ложиться и рано вставать?|жаворонок|сова|любой студент|каждый аспирант`).forEach(([p,...a])=>put(12,p,a))
+rows(`Кто проектирует здания?|архитектор|переводчик|врач|журналист
+Кто проверяет программы и составляет отчёты об ошибках?|тестировщик|фотограф|биолог|бухгалтер
+Кто переводит текст с одного языка на другой?|переводчик|математик|лаборант|архитектор
+Кто ведёт бухгалтерский учёт?|бухгалтер|программист|инженер|журналист
+Кто изучает живые организмы?|биолог|дизайнер|экономист|переводчик
+Кто поддерживает работу серверов и сети?|системный администратор|журналист|редактор|химик
+Кто собирает и анализирует требования к информационной системе?|системный аналитик|библиотекарь|переводчик|историк
+Кто руководит факультетом?|декан|абитуриент|первокурсник|староста группы`).forEach(([p,...a])=>put(14,p,a))
+let deadline=0,timer,variant=0,sections=[],topic=-1
+const key='ru-work-40-v1'
+function saveWork(){try{sessionStorage.setItem(key,JSON.stringify({variant,deadline,answers}))}catch{}}
+function readWork(){try{return JSON.parse(sessionStorage.getItem(key))}catch{return null}}
+function clearWork(){clearInterval(timer);deadline=0;try{sessionStorage.removeItem(key)}catch{}}
+function tick(){
+ if(!deadline)return
+ let sec=Math.ceil((deadline-Date.now())/1000)
+ if(sec<=0){finish(true);return}
+ $('#clock').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')
+ $('#clock').className=sec<=300?'urgent':''
+}
+function start(v,saved){
+ variant=v;sections=build(v);deadline=saved?saved.deadline:Date.now()+2400000
+ $('#intro').innerHTML='<p>Вариант '+(v+1)+' · 80 заданий</p>'
+ $('#bar').innerHTML='<strong id="clock"></strong><span id="meter"></span><select aria-label="Перейти к части" onchange="document.getElementById(\'part\'+this.value).scrollIntoView();this.value=\'\'"><option value="">К части…</option>'+sections.map((_,i)=>'<option value="'+i+'">'+(i+1)+'. '+titles[i]+'</option>').join('')+'</select><button onclick="finish()">Сдать</button>'
+ run(sections.flat())
+ if(saved){answers=saved.answers;for(let n of ids)if(answers[n])paint(n,false);statusLine()}
+ saveWork();timer=setInterval(tick,500);tick()
+}
+function landing(){
+ $('#intro').innerHTML='<p>10 частей по 8 заданий · 40 минут · в среднем 30 секунд на ответ. В каждой части один тип заданий. Ответ можно изменить до сдачи. По истечении времени работа проверяется автоматически.</p><label>Вариант <select id="version">'+range(0,20).map(i=>'<option value="'+i+'" '+(i===variant?'selected':'')+'>№ '+(i+1)+'</option>').join('')+'</select></label><button onclick="start(+document.getElementById(\'version\').value)">Начать контрольную</button>'
+ $('#body').innerHTML=titles.slice(0,10).map((t,i)=>'<p>'+(i+1)+'. '+t+'</p>').join('')
+}
+function topicButtons(arr){return '<div class="grid">'+arr.map(i=>'<button onclick="train('+i+')">'+titles[i]+' · '+pools[i].length+'</button>').join('')+'</div>'}
+function train(i){show(1);topic=i;$('#intro').innerHTML='<button onclick="show(1)">← Все темы</button><h2>'+titles[i]+'</h2><p>Без таймера · ответы проверяются сразу.</p>';run(shuffle([...pools[i]]))}
+function part(j){if(m!==2||!deadline||j%8)return '';let i=j/8;return '<h2 id="part'+i+'">Часть '+(i+1)+' · '+titles[i]+'</h2>'}
+function result(expired){
+ let summary=sections.map((a,i)=>'<button onclick="train('+i+')">'+titles[i]+' · '+a.filter(n=>answers[n]===1).length+'/8 →</button>').join('')
+ return (expired?'<strong>Время вышло. Работа сдана автоматически.</strong>':'')+'<p>Вариант '+(variant+1)+'. Выберите часть для тренировки без таймера.</p><div class="grid">'+summary+'</div><button onclick="show(2)">Выбрать вариант</button> '
+}
+function review(arr){show(1);topic=-2;$('#intro').innerHTML='<h2>Работа над ошибками</h2>';run(arr)}
+
 let m,ids,answers,graded,done={}
 try{done=JSON.parse(localStorage.getItem('rus2'))||{}}catch{}
 function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function show(k){
+if(deadline){if(Date.now()>=deadline){finish(true);return}if(k===2)return;if(!confirm('Прервать контрольную и сбросить ответы?'))return;clearWork()}
+topic=-1;
 m=k;$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
-view.innerHTML='<h2>'+tabs[k]+'</h2><div id="intro"></div><div id="status" role="status"></div><div id="body"></div>'
-if(!k){$('#intro').innerHTML='<input type="search" placeholder="Поиск по темам" aria-label="Поиск по темам" oninput="lessons(this.value)">';lessons('')}
-if(k===1)run(range(0,26))
+view.innerHTML='<h2>'+tabs[k]+'</h2><div id="intro"></div><div id="bar"></div><div id="status" role="status"></div><div id="body"></div>'
+if(!k){$('#intro').innerHTML='<input type="search" placeholder="Поиск по теме или дате" aria-label="Поиск по теме или дате" oninput="lessons(this.value)">';lessons('')}
+if(k===1){$('#intro').innerHTML='<p>Выберите тему для тренировки без таймера. Число рядом с темой показывает количество заданий.</p>'+topicButtons(range(0,titles.length))+'<button onclick="this.parentNode.innerHTML= &quot;Повторение всех тем&quot;;run(range(0,26))">Повторение всех тем · 26</button>'}
+if(k===2)landing()
 if(k===4){
 $('#intro').innerHTML='<p>Ответьте вслух своими словами, затем выберите подходящий вариант. В тренировке 18 вопросов по темам занятий и 30 заданий на слова и выражения по теме «Изобретения и открытия».</p>'
 run(shuffle([...range(58,18),...dictionary.flat()]))}
-if(k===2||k===3){
+if(k===3){
 let desc=k===2?'КР № 1 · Лексика университета, падежи, глаголы и пассивные конструкции.':'Термины, определения и грамматика за семестр.'
 $('#intro').innerHTML='<p>'+desc+' 20 тренировочных вариантов по 30 вопросов. Проверка в конце.</p><label>Выберите вариант　<select onchange="selectSet(+this.value)">'+range(1,20).map((t,i)=>'<option value="'+i+'">Вариант '+t+'</option>').join('')+'</select></label>'
 selectSet(0)}
 scrollTo(0,0)}
-function lessons(v){$('#body').innerHTML=units.map(([t,r],i)=>(dates[i]+t+r).toLowerCase().includes(v.trim().toLowerCase())?'<details><summary><em>'+String(i+1).padStart(2,'0')+'</em><span>'+t+'<br><small>'+dates[i]+'</small></span></summary><p>'+r+'</p><button onclick="show(1);run(['+2*i+','+(2*i+1)+'])">Закрепить тему</button></details>':'').join('')||'Темы не найдены.'}
+function lessons(v){$('#body').innerHTML=units.map(([t,r],i)=>(dates[i]+t+r+links[i].map(j=>titles[j]).join(' ')).toLowerCase().includes(v.trim().toLowerCase())?'<details><summary><em>'+String(i+1).padStart(2,'0')+'</em><span>'+t+'<br><small>'+dates[i]+'</small></span></summary><p>'+r+'</p><strong>Тренировка по теме</strong>'+topicButtons(links[i])+'</details>':'').join('')||'Темы не найдены.'}
 function isTest(){return m===2||m===3}
-function run(arr){ids=arr;answers={};graded=false;$('#body').innerHTML=ids.map((n,i)=>'<article id="r'+n+'"><small>'+(i+1)+' из '+ids.length+(n<26?' · '+units[n>>1][0]:'')+'</small><div><strong>'+q[n][0]+'</strong></div><div class="grid">'+shuffle([1,2,3,4]).map((a,j)=>'<button aria-pressed="false" data-a="'+a+'" onclick="choose('+n+','+a+')">'+'АБВГ'[j]+'. '+q[n][a]+'</button>').join('')+'</div><output aria-live="polite"></output></article>').join('')+'<button id="finish" onclick="finish()">'+(isTest()?'Проверить работу':'Показать результат')+'</button>';statusLine()}
-function statusLine(){let c=Object.keys(answers).length;$('#status').innerHTML='<progress value="'+c+'" max="'+ids.length+'"></progress> Выбрано '+c+' из '+ids.length+(m===1?' · Решено за всё время '+Object.keys(done).length+' из 26':'')}
-function choose(n,a){if(graded)return;answers[n]=a;if(m===1&&a===1){done[n]=1;try{localStorage.setItem('rus2',JSON.stringify(done))}catch{}}paint(n,!isTest());statusLine()}
+function run(arr){ids=arr;answers={};graded=false;$('#body').innerHTML=ids.map((n,i)=>part(i)+'<article id="r'+n+'"><small>'+(i+1)+' из '+ids.length+(n<26?' · '+units[n>>1][0]:'')+'</small><div><strong>'+q[n][0]+'</strong></div><div class="grid">'+shuffle([1,2,3,4]).map((a,j)=>'<button aria-pressed="false" data-a="'+a+'" onclick="choose('+n+','+a+')">'+'АБВГ'[j]+'. '+q[n][a]+'</button>').join('')+'</div><output aria-live="polite"></output></article>').join('')+'<button id="finish" onclick="finish()">'+(isTest()?'Проверить работу':'Показать результат')+'</button>';statusLine()}
+function statusLine(){let c=Object.keys(answers).length;if(deadline){$('#meter').textContent=c+'/80';return}
+$('#status').innerHTML='<progress value="'+c+'" max="'+ids.length+'"></progress> Выбрано '+c+' из '+ids.length+(m===1&&topic===-1?' · Решено за всё время '+Object.keys(done).length+' из 26':'')}
+function choose(n,a){if(graded)return;if(deadline&&Date.now()>=deadline){finish(true);return}answers[n]=a;if(deadline)saveWork();if(m===1&&n<26&&a===1){done[n]=1;try{localStorage.setItem('rus2',JSON.stringify(done))}catch{}}paint(n,!isTest());statusLine()}
 function paint(n,reveal){let el=$('#r'+n),a=answers[n];el.querySelectorAll('button').forEach(b=>{let j=+b.dataset.a;b.disabled=graded;b.setAttribute('aria-pressed',j===a);b.className=reveal&&j===1?'yes':j===a?(reveal?'no':'sel'):''})
 if(reveal){let o=el.querySelector('output');o.className=a===1?'good':'';o.textContent=a===1?'Верно!':(a?'Неверно. ':'Нет ответа. ')+'Правильный ответ — '+q[n][1]+(n<26?' · '+units[n>>1][1]:'')}}
-function finish(){graded=true;ids.forEach(n=>paint(n,true));let missed=ids.filter(n=>answers[n]!==1);$('#finish').hidden=true;$('#status').innerHTML='<h2>Правильно '+(ids.length-missed.length)+' из '+ids.length+'</h2><button onclick="run(ids)">Повторить</button> '+(missed.length?'<button onclick="run(['+missed+'])">Разобрать ошибки</button>':'');$('#status').scrollIntoView()}
-show(0)
+function finish(expired=false){
+if(graded)return
+let timed=!!deadline
+if(timed&&!expired&&!confirm('Сдать работу? Осталось без ответа: '+(ids.length-Object.keys(answers).length)+'.'))return
+if(timed){clearWork();$('#bar').innerHTML=''}
+graded=true;ids.forEach(n=>paint(n,true))
+let missed=ids.filter(n=>answers[n]!==1)
+$('#finish').hidden=true
+$('#status').innerHTML='<h2>Правильно '+(ids.length-missed.length)+' из '+ids.length+'</h2>'+(timed?result(expired):'<button onclick="run(ids)">Повторить</button> ')+(missed.length?'<button onclick="review(['+missed+'])">Разобрать ошибки</button>':'')
+$('#status').scrollIntoView()
+}
+let saved=readWork()
+if(saved&&Number.isInteger(saved.variant)&&saved.variant>=0&&saved.variant<20&&saved.deadline){show(2);start(saved.variant,saved)}else show(0)
 </script></html>
