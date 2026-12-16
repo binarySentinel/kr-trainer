@@ -204,29 +204,6 @@ const subjects=rows(`физику|физикой|физике|физика
 историю|историей|истории|история
 экономику|экономикой|экономике|экономика
 механику|механикой|механике|механика`)
-function paper(v,w){
-let a=[],b=(v+(w?7:0))%20
-for(let j=0;j<4;j++){
-let i=(b+j*5)%20
-a.push(vocab(w?tech:campus,i,(v+j)%2))
-let noun=jobs[(b+j*3)%20]
-a.push(add(cases[j]+' ('+noun+')',range(0,4).map(k=>noun+forms[(k+j)%4])))
-let [x,y,z,t,p,r]=actions[i]
-a.push(add(['Я начал ','Мы продолжаем ','Завтра я буду ','Они перестали '][j]+'… '+z+'.',[x,y,p,r]))
-let h=(i+2)%20
-a.push(add('Назовите процесс «'+actions[h][0]+' '+actions[h][2]+'».',four(actions,h).map(t=>t[3])))
-let f=actions[(i+4)%20],n=['Код','Сайт','Язык','Файл','Текст','Задача','Программа','Модель','Дом','Письмо','Окно','Изображение','Система','Опыт','Данные','Материалы','Лекция','Отчёт','Ошибки','Результаты'][(i+4)%20]
-a.push(add(j%2?n+' уже …. Выберите краткое причастие от «'+f[1]+'».':n+' сейчас …. Передайте процесс глаголом на -ся от «'+f[0]+'».',j%2?[f[5],f[4],f[0],f[1]]:[f[4],f[5],f[0],f[1]]))
-}
-for(let j=0;j<3;j++){
-let num=[21,32,15,41,23,12,51,24,17,31,42,11,61,33,25,71,34,14,81,22][(b+j*6)%20],c=counts[(b*3+j)%10],k=num>=11&&num<=14?2:num%10===1?0:num%10<=4?1:2
-a.push(add('Выберите форму существительного. '+num+' …',[c[k],c[(k+1)%3],c[(k+2)%3],['студентами','этажами','компьютерами','учебниками','проектами','экзаменами','стульями','корпусами','днями','часами'][(b*3+j)%10]]))
-let s=subjects[(b+j*3)%10]
-a.push(add(['Я изучаю …','Я занимаюсь …','Преподаватель учит нас …'][j]+' ('+s[3]+')',range(0,4).map(l=>s[(j+l)%4])))
-}
-return a.concat(range(0,4).map(j=>(w?42:26)+(v+4*j)%16))}
-const written=range(0,20).map(v=>paper(v,1))
-function selectSet(i){run(written[i])}
 const titles=['Лексика университета','Учить, изучать, учиться, научиться','Управление глаголов','Падежи и согласование','Числительные','Время и расписание','Вид глагола','Процесс · отглагольные существительные','Активные и пассивные конструкции','Определения · является, называют, представляет собой','Термины ИТ','Письмо преподавателю','День студента','Изобретения и открытия','Профессии']
 const links=[[0,1],[1,2],[3,2],[4,3],[5,4],[11,3],[6,1],[7,6],[14,2,7,8],[8],[9,10],[12,5],[13,8]]
 const pools=titles.map(()=>[])
@@ -300,13 +277,16 @@ defs.forEach(([term,n,t,a,g,tail],i)=>{
  put(9,'Под … понимается '+n+' '+tail+'.',termForms[i])
 })
 pools[11].push(10,11);pools[12].push(22,23);pools[13].push(...dictionary.flat(),24,25);pools[14].push(16,17,49,57)
-const blockSize=8
-function build(v){return range(0,10).map(i=>{
- let seed=(v+1)*3571+i*713+23
+const width=()=>m===3?10:8
+const parts=()=>m===3?12:10
+const minutes=()=>m===3?60:40
+function build(v){return range(0,parts()).map(i=>{
+ let seed=(v+1+(m===3?41:0))*3571+i*713+23
  function mix(a){for(let j=a.length-1;j>0;j--){seed=seed*16807%2147483647;let k=seed%(j+1);[a[j],a[k]]=[a[k],a[j]]}return a}
+ if(m===3&&(i===0||i===10))return mix(range(0,20)).slice(0,width()).map((n,j)=>pools[i][n*2+(j+v)%2])
  let groups=i===1?[10,10,10,6,20]:i===8?[20,20,20]:i===9?[10,10,10,10,10]:[pools[i].length]
  let offset=0,sets=groups.map(len=>{offset+=len;return mix(pools[i].slice(offset-len,offset))})
- return mix(range(0,blockSize).map(j=>sets[(v+j)%sets.length].pop()))
+ return mix(range(0,width()).map(j=>sets[(v+j)%sets.length].pop()))
 })}
 rows(`Как вежливо попросить о консультации?|Можно ли прийти к Вам на консультацию?|Жду Вас у себя через час.|Давай встретимся.|Приходи сегодня!
 Как подписать письмо преподавателю?|С уважением, Анна Иванова, группа 101|Твой друг|Угадай кто|Пока!
@@ -332,9 +312,19 @@ rows(`Кто проектирует здания?|архитектор|пере�
 Кто поддерживает работу серверов и сети?|системный администратор|журналист|редактор|химик
 Кто собирает и анализирует требования к информационной системе?|системный аналитик|библиотекарь|переводчик|историк
 Кто руководит факультетом?|декан|абитуриент|первокурсник|староста группы`).forEach(([p,...a])=>put(14,p,a))
+rows(`Можно ли перенести встречу … пятницу?|на|к|от|из
+Прикрепляю отчёт … письму.|к|от|из|на
+Уточните, пожалуйста, когда … консультация.|состоится|состоятся|состояться|состоишься
+Прошу прощения … опоздание.|за|из|о|к
+Я хотел бы записаться … консультацию.|на|из|у|к
+Благодарю Вас за подробный …|ответ|ответом|ответу|ответа
+Я обращаюсь … Вам по поводу экзамена.|к|из|от|на
+Буду благодарен … помощь.|за|к|из|от
+В приложении Вы найдёте … работу.|исправленную|исправленная|исправленной|исправленным
+Подскажите, пожалуйста, в какой аудитории … занятие?|пройдёт|пройдут|пройти|пройдём`).forEach(([p,...a])=>put(11,p,a))
 let deadline=0,timer,variant=0,sections=[],topic=-1
 const key='ru-work-40-v1'
-function saveWork(){try{sessionStorage.setItem(key,JSON.stringify({variant,deadline,answers}))}catch{}}
+function saveWork(){try{sessionStorage.setItem(key,JSON.stringify({variant,deadline,answers,mode:m}))}catch{}}
 function readWork(){try{return JSON.parse(sessionStorage.getItem(key))}catch{return null}}
 function clearWork(){clearInterval(timer);deadline=0;try{sessionStorage.removeItem(key)}catch{}}
 function tick(){
@@ -345,23 +335,23 @@ function tick(){
  $('#clock').className=sec<=300?'urgent':''
 }
 function start(v,saved){
- variant=v;sections=build(v);deadline=saved?saved.deadline:Date.now()+2400000
- $('#intro').innerHTML='<p>Вариант '+(v+1)+' · 80 заданий</p>'
+ variant=v;sections=build(v);deadline=saved?saved.deadline:Date.now()+minutes()*60000
+ $('#intro').innerHTML='<p>Вариант '+(v+1)+' · '+(parts()*width())+' заданий</p>'
  $('#bar').innerHTML='<strong id="clock"></strong><span id="meter"></span><select aria-label="Перейти к части" onchange="document.getElementById(\'part\'+this.value).scrollIntoView();this.value=\'\'"><option value="">К части…</option>'+sections.map((_,i)=>'<option value="'+i+'">'+(i+1)+'. '+titles[i]+'</option>').join('')+'</select><button onclick="finish()">Сдать</button>'
  run(sections.flat())
  if(saved){answers=saved.answers;for(let n of ids)if(answers[n])paint(n,false);statusLine()}
  saveWork();timer=setInterval(tick,500);tick()
 }
 function landing(){
- $('#intro').innerHTML='<p>10 частей по 8 заданий · 40 минут · в среднем 30 секунд на ответ. В каждой части один тип заданий. Ответ можно изменить до сдачи. По истечении времени работа проверяется автоматически.</p><label>Вариант <select id="version">'+range(0,20).map(i=>'<option value="'+i+'" '+(i===variant?'selected':'')+'>№ '+(i+1)+'</option>').join('')+'</select></label><button onclick="start(+document.getElementById(\'version\').value)">Начать контрольную</button>'
- $('#body').innerHTML=titles.slice(0,10).map((t,i)=>'<p>'+(i+1)+'. '+t+'</p>').join('')
+ $('#intro').innerHTML='<p>'+(m===3?'120 вопросов · 12 частей по 10 заданий · 60 минут':'80 вопросов · 10 частей по 8 заданий · 40 минут')+' · в среднем 30 секунд на ответ. В каждой части один тип заданий. Ответ можно изменить до сдачи. По истечении времени работа проверяется автоматически.</p><label>Вариант <select id="version">'+range(0,20).map(i=>'<option value="'+i+'" '+(i===variant?'selected':'')+'>№ '+(i+1)+'</option>').join('')+'</select></label><button onclick="start(+document.getElementById(\'version\').value)">Начать работу</button>'
+ $('#body').innerHTML=titles.slice(0,parts()).map((t,i)=>'<p>'+(i+1)+'. '+t+'</p>').join('')
 }
 function topicButtons(arr){return '<div class="grid">'+arr.map(i=>'<button onclick="train('+i+')">'+titles[i]+'</button>').join('')+'</div>'}
 function train(i){show(1);topic=i;$('#intro').innerHTML='<button onclick="show(1)">← Все темы</button><h2>'+titles[i]+'</h2><p>Без таймера · ответы проверяются сразу.</p>';run(shuffle([...pools[i]]))}
-function part(j){if(m!==2||!deadline||j%8)return '';let i=j/8;return '<h2 id="part'+i+'">Часть '+(i+1)+' · '+titles[i]+'</h2>'}
+function part(j){if(!deadline||j%width())return '';let i=j/width();return '<h2 id="part'+i+'">Часть '+(i+1)+' · '+titles[i]+'</h2>'}
 function result(expired){
- let summary=sections.map((a,i)=>'<button onclick="train('+i+')">'+titles[i]+' · '+a.filter(n=>answers[n]===1).length+'/8 →</button>').join('')
- return (expired?'<strong>Время вышло. Работа сдана автоматически.</strong>':'')+'<p>Вариант '+(variant+1)+'. Выберите часть для тренировки без таймера.</p><div class="grid">'+summary+'</div><button onclick="show(2)">Выбрать вариант</button> '
+ let summary=sections.map((a,i)=>'<button onclick="train('+i+')">'+titles[i]+' · '+a.filter(n=>answers[n]===1).length+'/'+a.length+' →</button>').join('')
+ return (expired?'<strong>Время вышло. Работа сдана автоматически.</strong>':'')+'<p>Вариант '+(variant+1)+'. Выберите часть для тренировки без таймера.</p><div class="grid">'+summary+'</div><button onclick="show(m)">Выбрать вариант</button> '
 }
 function review(arr){show(1);topic=-2;$('#intro').innerHTML='<h2>Работа над ошибками</h2>';run(arr)}
 
@@ -369,25 +359,21 @@ let m,ids,answers,graded,done={}
 try{done=JSON.parse(localStorage.getItem('rus2'))||{}}catch{}
 function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function show(k){
-if(deadline){if(Date.now()>=deadline){finish(true);return}if(k===2)return;if(!confirm('Прервать контрольную и сбросить ответы?'))return;clearWork()}
+if(deadline){if(Date.now()>=deadline){finish(true);return}if(k===m)return;if(!confirm('Прервать работу и сбросить ответы?'))return;clearWork()}
 topic=-1;
 m=k;$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
 view.innerHTML='<h2>'+tabs[k]+'</h2><div id="intro"></div><div id="bar"></div><div id="status" role="status"></div><div id="body"></div>'
 if(!k){$('#intro').innerHTML='<input type="search" placeholder="Поиск по теме или дате" aria-label="Поиск по теме или дате" oninput="lessons(this.value)">';lessons('')}
 if(k===1){$('#intro').innerHTML='<p>Выберите тему для тренировки без таймера.</p>'+topicButtons(range(0,titles.length))+'<button onclick="this.parentNode.innerHTML= &quot;Повторение всех тем&quot;;run(range(0,26))">Повторение всех тем</button>'}
-if(k===2)landing()
+if(k===2||k===3)landing()
 if(k===4){
 $('#intro').innerHTML='<p>Ответьте вслух своими словами, затем выберите подходящий вариант. В тренировке 18 вопросов по темам занятий и 30 заданий на слова и выражения по теме «Изобретения и открытия».</p>'
 run(shuffle([...range(58,18),...dictionary.flat()]))}
-if(k===3){
-let desc=k===2?'КР № 1 · Лексика университета, падежи, глаголы и пассивные конструкции.':'Термины, определения и грамматика за семестр.'
-$('#intro').innerHTML='<p>'+desc+' 20 тренировочных вариантов по 30 вопросов. Проверка в конце.</p><label>Выберите вариант　<select onchange="selectSet(+this.value)">'+range(1,20).map((t,i)=>'<option value="'+i+'">Вариант '+t+'</option>').join('')+'</select></label>'
-selectSet(0)}
 scrollTo(0,0)}
 function lessons(v){$('#body').innerHTML=units.map(([t,r],i)=>(dates[i]+t+r+links[i].map(j=>titles[j]).join(' ')).toLowerCase().includes(v.trim().toLowerCase())?'<details><summary><em>'+String(i+1).padStart(2,'0')+'</em><span>'+t+'<br><small>'+dates[i]+'</small></span></summary><p>'+r+'</p><strong>Тренировка по теме</strong>'+topicButtons(links[i])+'</details>':'').join('')||'Темы не найдены.'}
 function isTest(){return m===2||m===3}
 function run(arr){ids=arr;answers={};graded=false;$('#body').innerHTML=ids.map((n,i)=>part(i)+'<article id="r'+n+'"><small>'+(i+1)+' из '+ids.length+(n<26?' · '+units[n>>1][0]:'')+'</small><div><strong>'+q[n][0]+'</strong></div><div class="grid">'+shuffle([1,2,3,4]).map((a,j)=>'<button aria-pressed="false" data-a="'+a+'" onclick="choose('+n+','+a+')">'+'АБВГ'[j]+'. '+q[n][a]+'</button>').join('')+'</div><output aria-live="polite"></output></article>').join('')+'<button id="finish" onclick="finish()">'+(isTest()?'Проверить работу':'Показать результат')+'</button>';statusLine()}
-function statusLine(){let c=Object.keys(answers).length;if(deadline){$('#meter').textContent=c+'/80';return}
+function statusLine(){let c=Object.keys(answers).length;if(deadline){$('#meter').textContent=c+'/'+ids.length;return}
 $('#status').innerHTML='<progress value="'+c+'" max="'+ids.length+'"></progress> Выбрано '+c+' из '+ids.length+(m===1&&topic===-1?' · Решено за всё время '+Object.keys(done).length+' из 26':'')}
 function choose(n,a){if(graded)return;if(deadline&&Date.now()>=deadline){finish(true);return}answers[n]=a;if(deadline)saveWork();if(m===1&&n<26&&a===1){done[n]=1;try{localStorage.setItem('rus2',JSON.stringify(done))}catch{}}paint(n,!isTest());statusLine()}
 function paint(n,reveal){let el=$('#r'+n),a=answers[n];el.querySelectorAll('button').forEach(b=>{let j=+b.dataset.a;b.disabled=graded;b.setAttribute('aria-pressed',j===a);b.className=reveal&&j===1?'yes':j===a?(reveal?'no':'sel'):''})
@@ -404,5 +390,5 @@ $('#status').innerHTML='<h2>Правильно '+(ids.length-missed.length)+' и
 $('#status').scrollIntoView()
 }
 let saved=readWork()
-if(saved&&Number.isInteger(saved.variant)&&saved.variant>=0&&saved.variant<20&&saved.deadline){show(2);start(saved.variant,saved)}else show(0)
+if(saved&&Number.isInteger(saved.variant)&&saved.variant>=0&&saved.variant<20&&saved.deadline){show(saved.mode===3?3:2);start(saved.variant,saved)}else show(0)
 </script></html>
