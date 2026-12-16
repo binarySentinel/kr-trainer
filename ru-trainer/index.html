@@ -99,7 +99,7 @@ const oral=`Где вы учитесь и почему выбрали ИТМО?|
 Назовите изобретение и женщину, которая его создала.|Джозефина Кокрейн создала механическую посудомоечную машину.
 Что такое браузер? Приведите пример.|Это программа для просмотра сайтов, например «Яндекс Браузер».`.split('\n').map(l=>l.split('|'))
 oral.forEach(([p,a],i)=>q.push([p,a,...[4,8,12].map(j=>oral[(i+j)%18][1])]))
-const $=s=>document.querySelector(s),view=$('#view'),tabs=['Уроки','Практика','Контрольные работы','Письменный тест','Устная часть','Аудирование','Изобретения'],range=(start,n)=>Array.from({length:n},(_,i)=>start+i)
+const $=s=>document.querySelector(s),view=$('#view'),tabs=['Уроки','Практика','Контрольные работы','Письменный тест','Устная часть'],range=(start,n)=>Array.from({length:n},(_,i)=>start+i)
 const dates=['08.09','14.09 · 21.09','14.09 · 05.10','05.10','05.10 · 12.10','26.10','26.10 · 02.11','02.11 · 09.11','09.11','09.11 · 23.11 · 30.11','23.11 · 07.12','13.11 · 20.11','04.12 · 11.12']
 const rows=s=>s.split('\n').map(l=>l.split('|'))
 const words=rows(`изобретение|новое устройство или способ, созданный человеком
@@ -225,59 +225,25 @@ a.push(add(['Я изучаю …','Я занимаюсь …','Преподав�
 }
 return a.concat(range(0,4).map(j=>(w?42:26)+(v+4*j)%16))}
 const papers=[0,1].map(w=>range(0,20).map(v=>paper(v,w)))
-const stories=rows(`Анна|в понедельник|в девять|в библиотеке|алгебре|конспект|сдать книгу|в кафе|на метро
-Михаил|во вторник|в десять|в лаборатории|физике|ноутбук|проверить прибор|в общежитие|на автобусе
-Лена|в среду|в одиннадцать|в аудитории|химии|тетрадь|обсудить опыт|в музей|пешком
-Иван|в четверг|в двенадцать|в коворкинге|информатике|план проекта|написать код|в парк|на трамвае
-Ольга|в пятницу|в два|в деканате|истории|список вопросов|получить справку|в столовую|на велосипеде
-Артём|в субботу|в три|в музее|биологии|фотоаппарат|сделать снимки|в библиотеку|на такси
-Мария|в воскресенье|в четыре|в общежитии|геометрии|линейку|построить чертёж|в кино|на троллейбусе
-Олег|в понедельник|в пять|в кафе|экономике|таблицу|сравнить цены|на стадион|пешком
-Ирина|в среду|в десять|в читальном зале|литературе|словарь|перевести текст|на выставку|на метро
-Денис|в пятницу|в девять|в мастерской|механике|модель|собрать механизм|в бассейн|на автобусе
-Вера|в четверг|в три|в библиотеке|русскому языку|учебник|повторить падежи|в театр|на трамвае
-Павел|во вторник|в два|в лаборатории|робототехнике|датчик|испытать робота|в спортзал|на метро
-София|в субботу|в одиннадцать|в аудитории|астрономии|карту звёздного неба|подготовить доклад|в планетарий|пешком
-Никита|в пятницу|в четыре|в коворкинге|программированию|план занятия|найти ошибку|в кафе|на велосипеде
-Дарья|в понедельник|в двенадцать|в музее|дизайну|альбом|нарисовать эскиз|в студию|на такси
-Максим|в среду|в пять|в общежитии|математике|калькулятор|решить задачу|в парк|на автобусе
-Полина|во вторник|в девять|в кафе|географии|атлас|составить маршрут|на вокзал|на метро
-Роман|в воскресенье|в три|в читальном зале|философии|статью|обсудить тезис|в музей|пешком
-Алина|в четверг|в одиннадцать|в мастерской|архитектуре|макет|показать проект|в кино|на трамвае
-Сергей|в субботу|в десять|в лаборатории|электронике|плату|проверить схему|в общежитие|на автобусе`)
-const audioSets=stories.map(([name,day,time,where,topic,item,goal,next,ride],i)=>{
-let lines=['Привет! Меня зовут '+name+'.','Встречаемся '+day+' '+time+' '+where+'.','У нас занятие по '+topic+'. Мне нужно взять с собой '+item+'.','Моя цель — '+goal+'.','После занятия я отправлюсь '+next+'. До места встречи я доберусь '+ride+'.']
-if(i%3===1)lines=[lines[0],lines[2],lines[3],lines[1],lines[4]]
-if(i%3===2)lines=[lines[0],lines[1],lines[4],lines[2],lines[3]]
-return [lines.join(' '),['Как зовут рассказчика?','В какой день состоится встреча?','Во сколько она начнётся?','Где пройдёт встреча?','По какому предмету занятие?','Что нужно взять с собой?','Какова цель рассказчика?','Куда рассказчик отправится после занятия?','Как рассказчик доберётся до встречи?'].map((p,j)=>add(p,[...new Set(range(0,20).map(k=>stories[(i+k)%20][j]))].slice(0,4)))]})
-let voice
-function stopAudio(){if('speechSynthesis' in window)window.speechSynthesis.cancel()}
-function play(rate){stopAudio();let note=$('#note');note.textContent='Если звука нет, откройте текст или установите русский голос на устройстве.'
-if(!window.speechSynthesis)return
-voice=new SpeechSynthesisUtterance(audioSets[variant][0]);voice.lang='ru-RU';voice.rate=rate
-let ru=speechSynthesis.getVoices().find(v=>/^ru/i.test(v.lang));if(ru)voice.voice=ru
-speechSynthesis.speak(voice)}
-function selectSet(i){
-stopAudio();variant=i
-$('#extra').innerHTML=m===5?'<article><button onclick="play(1)">▶ Слушать</button> <button onclick="play(.75)">Медленно</button> <button onclick="stopAudio()">Стоп</button><p id="note">Озвучивание средствами браузера.</p><details><summary>Текст для самопроверки</summary>'+audioSets[i][0]+'</details></article>':''
-run(m===5?audioSets[i][1]:m===6?dictionary[i]:papers[m-2][i])}
-
-let m,ids,answers,graded,done={},variant
+function selectSet(i){run(papers[m-2][i])}
+let m,ids,answers,graded,done={}
 try{done=JSON.parse(localStorage.getItem('rus2'))||{}}catch{}
 function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function show(k){
-stopAudio();m=k;variant=0;$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
+m=k;$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
 view.innerHTML='<h2>'+tabs[k]+'</h2><div id="intro"></div><div id="status" role="status"></div><div id="body"></div>'
 if(!k){$('#intro').innerHTML='<input type="search" placeholder="Поиск по темам" aria-label="Поиск по темам" oninput="lessons(this.value)">';lessons('')}
 if(k===1)run(range(0,26))
-if(k===4){$('#intro').textContent='Выберите ответ, который подходит по смыслу. Затем ответьте вслух своими словами.';run(shuffle(range(58,18)))}
-if([2,3,5,6].includes(k)){
-let desc={2:'КР № 1 · Лексика университета, падежи, глаголы и пассивные конструкции.',3:'Термины, определения и грамматика за семестр.',5:'Прослушайте рассказ и выберите ответы на 9 вопросов.',6:'Изобретения и открытия · 15 слов и выражений.'}
-$('#intro').innerHTML='<p>'+desc[k]+(k<4?' 20 тренировочных вариантов по 30 вопросов. Проверка в конце.':'')+'</p><label>'+(k===6?'Режим':'Выберите вариант')+'　<select onchange="selectSet(+this.value)">'+(k===6?['Слово → значение','Значение → слово']:range(1,20).map(n=>'Вариант '+n)).map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')+'</select></label><div id="extra"></div>'+(k===6?'<details><summary>Словарь</summary>'+words.map(([a,b])=>'<p><strong>'+a+'</strong> — '+b+'</p>').join('')+'</details>':'')
+if(k===4){
+$('#intro').innerHTML='<p>Ответьте вслух своими словами, затем выберите подходящий вариант. В тренировке 18 вопросов по темам занятий и 30 заданий на слова и выражения по теме «Изобретения и открытия».</p>'
+run(shuffle([...range(58,18),...dictionary.flat()]))}
+if(k===2||k===3){
+let desc=k===2?'КР № 1 · Лексика университета, падежи, глаголы и пассивные конструкции.':'Термины, определения и грамматика за семестр.'
+$('#intro').innerHTML='<p>'+desc+' 20 тренировочных вариантов по 30 вопросов. Проверка в конце.</p><label>Выберите вариант　<select onchange="selectSet(+this.value)">'+range(1,20).map((t,i)=>'<option value="'+i+'">Вариант '+t+'</option>').join('')+'</select></label>'
 selectSet(0)}
 scrollTo(0,0)}
 function lessons(v){$('#body').innerHTML=units.map(([t,r],i)=>(dates[i]+t+r).toLowerCase().includes(v.trim().toLowerCase())?'<details><summary><em>'+String(i+1).padStart(2,'0')+'</em><span>'+t+'<br><small>'+dates[i]+'</small></span></summary><p>'+r+'</p><button onclick="show(1);run(['+2*i+','+(2*i+1)+'])">Закрепить тему</button></details>':'').join('')||'Темы не найдены.'}
-function isTest(){return m===2||m===3||m===5}
+function isTest(){return m===2||m===3}
 function run(arr){ids=arr;answers={};graded=false;$('#body').innerHTML=ids.map((n,i)=>'<article id="r'+n+'"><small>'+(i+1)+' из '+ids.length+(n<26?' · '+units[n>>1][0]:'')+'</small><div><strong>'+q[n][0]+'</strong></div><div class="grid">'+shuffle([1,2,3,4]).map((a,j)=>'<button aria-pressed="false" data-a="'+a+'" onclick="choose('+n+','+a+')">'+'АБВГ'[j]+'. '+q[n][a]+'</button>').join('')+'</div><output aria-live="polite"></output></article>').join('')+'<button id="finish" onclick="finish()">'+(isTest()?'Проверить работу':'Показать результат')+'</button>';statusLine()}
 function statusLine(){let c=Object.keys(answers).length;$('#status').innerHTML='<progress value="'+c+'" max="'+ids.length+'"></progress> Выбрано '+c+' из '+ids.length+(m===1?' · Решено за всё время '+Object.keys(done).length+' из 26':'')}
 function choose(n,a){if(graded)return;answers[n]=a;if(m===1&&a===1){done[n]=1;try{localStorage.setItem('rus2',JSON.stringify(done))}catch{}}paint(n,!isTest());statusLine()}
