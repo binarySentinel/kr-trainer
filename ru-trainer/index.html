@@ -4,9 +4,9 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#142442;font:16px/1.55 system-ui}header{background:white;border-bottom:1px solid #dfe5ee}main,footer,header div{width:min(920px,92%);margin:auto}header div,summary,nav{display:flex;align-items:center;gap:14px}header div{padding:16px 0;font-weight:750;font-size:19px}b,button{background:#274cc9;color:white;padding:10px 16px;border-radius:10px}b{padding:6px 11px}small,footer,p{color:#51617b}small{margin-left:auto;font-size:14px}section{margin:26px 0 12px;padding:28px;background:radial-gradient(circle at 98% 140%,#527dfa 0 22%,transparent 22.2%),radial-gradient(circle at 98% 140%,#365fe1 0 34%,transparent 34.2%),#203fba;color:white;border-radius:18px}h1{margin:0;font-size:clamp(26px,5vw,39px);letter-spacing:-1px}section div{max-width:70%}button,input{font:inherit;min-height:44px;border:0}button,summary{cursor:pointer;font-weight:600}button:hover{filter:brightness(.91)}nav{gap:4px;padding:9px 0;flex-wrap:wrap}nav button{background:transparent;color:#53617c}nav .on,em{background:#e2ebff;color:#2146bf}em{font:600 14px system-ui;padding:9px;border-radius:9px}details,article,input{background:white;border:1px solid #dce3ee;border-radius:12px;padding:16px;margin:10px 0}summary:after{content:'+';margin-left:auto;color:#274cc9;font-size:22px}details[open] summary:after{content:'−'}input{width:100%;padding:11px}article{margin:14px 0}footer{margin:36px auto;padding:18px 0;border-top:1px solid #dae1ed;font-size:14px}a{color:#2449bb}output{display:block;color:#a14020}.good{color:#007354}progress{accent-color:#28755e;vertical-align:middle;width:110px}h2{font-size:21px}label{display:block;margin:10px 0} @media(max-width:580px){section{padding:18px}section div{max-width:90%}nav button{padding:8px;font-size:14px}summary{gap:9px}details{padding:12px}small{font-size:12px}}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.grid button{text-align:left;background:#f6f8ff;color:#203356;border:1px solid #d5dff2;font-weight:500;overflow-wrap:anywhere}.grid .sel{background:#e2ebff;border-color:#264dcc}.grid .yes{background:#dcf7ed;color:#07563e;border-color:#169768}.grid .no{background:#ffebe8;color:#8f2a22;border-color:#d97c72}button:disabled{cursor:default;opacity:1}button:focus-visible{outline:3px solid orange}nav button{padding:10px 12px}summary span{min-width:0;overflow-wrap:anywhere}article p{margin-bottom:0}section div{max-width:76%}#status{margin:12px 0}footer{overflow-wrap:anywhere}@media(max-width:640px){.grid{grid-template-columns:1fr}nav button{padding:8px}header div{font-size:16px;gap:8px}section div{max-width:100%}section{background:#203fba}}
 footer{text-align:center}footer strong{display:block;color:#193eac;font-size:18px;margin-top:12px}footer aside{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:20px}footer aside span{margin-left:auto}select{font:inherit;padding:12px;border:1px solid #bdcfee;border-radius:10px;color:#213d96;background:white;max-width:100%}#extra button{margin:3px}nav{gap:2px}nav button{font-size:15px;padding:8px}article{scroll-margin:10px}#bar:not(:empty){position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px;background:white;border:1px solid #d5dff2;border-radius:12px;box-shadow:0 4px 14px #18346b14}#clock{font-size:21px;font-variant-numeric:tabular-nums}#bar select{width:37%}.urgent{color:#b52015}h2,article{scroll-margin-top:95px}#bar button{padding:7px 10px}@media(max-width:550px){#bar select{width:29%;font-size:14px;padding:6px}#clock{font-size:17px}#meter{font-size:13px}#bar button{font-size:13px;padding:5px}}
-</style>
+.courses button{padding:26px;display:flex;flex-direction:column;gap:14px;background:white;border-radius:16px}.courses strong{font-size:clamp(20px,3vw,26px);line-height:1.2}.courses span{color:#51617b;font-weight:400}.courses u{margin-top:auto;color:#2547c4;text-decoration:none;font-weight:700}.courses button:hover{border-color:#284cc9;filter:none;background:#eef3ff}#course button{background:transparent;color:#2345bc;padding-left:0}#course h2{margin:0;font-size:25px}nav:empty{display:none}summary em{white-space:nowrap}</style>
 <header><div><b>Я</b> Русский язык <small>1 курс · 1 семестр</small></div></header>
-<main><section><h1>Русский язык</h1><div>Подготовка к занятиям, контрольным работам и экзаменам для иностранных студентов ИТМО.</div></section><nav></nav><div id="view"></div></main>
+<main><section><h1>Русский язык</h1><div>Подготовка к занятиям, контрольным работам и экзаменам для иностранных студентов ИТМО.</div></section><div id="course"></div><nav></nav><div id="view"></div></main>
 <footer>Все учебные материалы, использованные при создании сайта, предоставила наш преподаватель русского языка <strong>Оксана Алексеевна Колегова</strong><a href="mailto:oakolegova@itmo.ru">oakolegova@itmo.ru</a><aside>© 2026. Все права защищены.<span>Независимый студенческий проект.</span></aside></footer>
 <script>
 const data=`Университет|Окно — свободное время между парами. Конспект — краткая запись лекции. Говорим «на первом курсе», «на факультете», «в университете».
@@ -359,23 +359,82 @@ function review(arr){show(1);topic=-2;$('#intro').innerHTML='<h2>Работа н
 let m,ids,answers,graded,done={}
 try{done=JSON.parse(localStorage.getItem('rus2'))||{}}catch{}
 function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let speaking=false
+const courses=['Академический русский','Разговорный русский']
+const academic=[
+['08.09','Знакомство и структура университета',[0],[0,1]],
+['14.09','Падежи и глаголы образования',[1,2],[1,2,3]],
+['21.09','Учёба в университете. Интервью',[0,1],[0,1,2]],
+['05.10','Когда? Падежи и множественное число',[2,3,4],[3,4,5]],
+['12.10','Биография и выражение времени',[4],[5,2]],
+['26.10','Письмо преподавателю и будущее время',[5,6],[11,6]],
+['02.11','Фазовые глаголы и названия процессов',[6,7],[6,7]],
+['09.11','Профессии в сфере ИТ и пассивные конструкции',[8,9],[14,7,8]],
+['16.11','Контрольная работа № 1',[],range(0,10)],
+['23.11','Активные и пассивные конструкции',[9],[8]],
+['30.11','Пассивные конструкции и определения',[9,10],[8,9]],
+['07.12','Подготовка к письменному тесту',[10,7],[9,10,7,8]]]
+const spoken=[
+['02.10','Знакомство и университет ИТМО','Представьтесь, назовите свой факультет и объясните выбор. «Я учусь в ИТМО. Я выбрал этот университет, потому что хочу стать инженером».',[58,59,60,61]],
+['09.10','Необычный университет','Опишите необычный университет. Где проходят занятия? Как студенты сдают экзамены? «В моём университете вместо экзамена студенты защищают проект».',[62]],
+['16.10','Сравнение. Высшее образование','Сравните два варианта. «Учиться в группе интереснее, чем одному». Назовите преимущество и недостаток высшего образования.',[63]],
+['23.10','Онлайн или офлайн? Дебаты','Сначала выскажите мнение, затем приведите два довода. «Я предпочитаю очные занятия. Во-первых, я могу сразу задать вопрос. Во-вторых, мне легче работать в команде».',[64]],
+['30.10','Профессии. Опыт или образование?','Обсудите, почему выпускнику бывает трудно найти работу. Сравните опыт и образование. «Диплом подтверждает знания, а опыт показывает, как человек применяет их на практике».',[65,66,68]],
+['06.11','Рабочее место, навыки и структура эссе','Опишите своё рабочее место. Выстройте ответ как короткое эссе. Сформулируйте тезис, приведите пример и сделайте вывод. «Мне важно работать в тишине, потому что так легче сосредоточиться».',[67,66]],
+['13.11','День студента. Глаголы на -ся','Расскажите о своём дне. «Я просыпаюсь в семь, умываюсь, собираюсь и еду на занятия. Вечером возвращаюсь домой».',[69]],
+['20.11','Совы и жаворонки',units[11][1]+' Сравните свой режим с режимом друга и приведите два аргумента.',[70,71]],
+['27.11','Кроссворд и дебаты','Объясните слово, не называя его. Затем ответьте на возражение собеседника. «Я понимаю вашу точку зрения, однако у меня другой опыт».',[71,64,65]],
+['04.12','Изобретения и открытия',units[12][1]+' Объясните значение одного из слов и придумайте с ним предложение.',[72,73,...dictionary[0]]],
+['11.12','Изобретения женщин. Подготовка к устной части','Назовите изобретательницу, опишите её разработку и объясните, как она изменила жизнь людей. Затем дайте определение техническому термину.',[74,75,...dictionary[1]]]]
+const dialogues=rows(`Как уточнить, где учится собеседник?|В каком университете вы учитесь?|Когда начинается пара?|Какой сегодня день?|Кто ведёт лекцию?
+Как описать необычный способ обучения?|У нас студенты сами проводят занятия.|Я живу рядом.|Мне двадцать лет.|Сейчас осень.
+Продолжите сравнение. Здесь учиться легче, … дома.|чем|потому|если бы я|чтобы
+Как выразить предпочтение?|Я предпочитаю очные занятия.|Сколько стоит курс?|Где мой ноутбук?|Когда экзамен?
+Как вежливо возразить?|Я понимаю ваш довод, но думаю иначе.|Вы ничего не понимаете!|Замолчите!|Мне всё равно.
+Как подвести итог выступления?|Таким образом, оба навыка важны.|Для начала представлюсь.|Разрешите начать.|Первый вопрос такой.
+Я обычно … в семь утра.|просыпаюсь|просыпается|просыпаются|просыпаемся
+Как сказать, что вы активнее вечером?|Я сова.|Я жаворонок.|Я встал на рассвете.|Я рано ложусь.
+Как попросить аргумент в поддержку тезиса?|Почему вы так считаете?|Как вас зовут?|Который час?|Как пройти в библиотеку?
+Как описать пользу изобретения?|Оно помогает экономить время.|Его создали в мае.|Оно синее.|Автор живёт в Москве.
+Как спросить об авторе устройства?|Кто его изобрёл?|Где его продают?|Сколько оно стоит?|Когда его доставят?`)
+const talkIds=spoken.map((x,i)=>[...x[3],q.push(dialogues[i])-1,...(i===6||i===7?pools[12].slice(i===6?0:5,i===6?5:10):i===4?pools[14]:i===9?[24,25]:[])])
+const academicTopics=[...range(0,12),14]
+function talkButtons(list){return '<div class="grid">'+list.map(i=>'<button onclick="talkTrain('+i+')">'+spoken[i][1]+'</button>').join('')+'</div>'}
+function talkTrain(i){show(1);topic=i;$('#intro').innerHTML='<button onclick="show(1)">← Все темы</button><h2>'+spoken[i][1]+'</h2><p>Сначала ответьте вслух. Затем выберите подходящий вариант.</p>';run(shuffle([...talkIds[i]]))}
+function home(){
+ if(deadline){if(Date.now()>=deadline){finish(true);return}if(!confirm('Прервать работу и сбросить ответы?'))return;clearWork()}
+ m=-1;$('#course').innerHTML='';$('nav').innerHTML=''
+ view.innerHTML='<h2>Выберите курс</h2><div class="grid courses">'+courses.map((t,i)=>'<button onclick="openCourse('+i+')"><strong>'+t+'</strong><span>'+(i?'Уроки · Практика · Устная часть':'Уроки · Практика · Контрольные работы · Письменный тест')+'</span><u>Открыть курс →</u></button>').join('')+'</div>'
+ scrollTo(0,0)
+}
+function openCourse(i){speaking=!!i;show(0)}
+function lessons(v){
+ let list=speaking?spoken:academic
+ $('#body').innerHTML=list.map(([date,title,notes,topics],i)=>{
+ let body=speaking?notes:notes.map(j=>units[j][1]).join(' ')
+ let labels=speaking?'':topics.map(j=>titles[j]).join(' ')
+ if(!(date+' '+title+' '+body+' '+labels).toLowerCase().includes(v.toLowerCase().trim()))return ''
+ return '<details><summary><em>'+date+'</em><span>'+title+'</span></summary>'+(body?'<p>'+body+'</p>':'')+(date==='16.11'?'<button onclick="show(2)">К контрольным работам</button>':date==='07.12'?'<button onclick="show(3)">К письменному тесту</button>':date==='11.12'?'<button onclick="show(4)">К устной части</button>':'')+'<h3>Тренировка по теме</h3>'+(speaking?talkButtons([i]):topicButtons(topics))+'</details>'
+ }).join('')||'Темы не найдены.'
+}
+
 function show(k){
 if(deadline){if(Date.now()>=deadline){finish(true);return}if(k===m)return;if(!confirm('Прервать работу и сбросить ответы?'))return;clearWork()}
 topic=-1;
-m=k;$('nav').innerHTML=tabs.map((t,i)=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+t+'</button>').join('')
+$('#course').innerHTML='<button onclick="home()">← Выбор курса</button><h2>'+courses[+speaking]+'</h2>'
+m=k;$('nav').innerHTML=(speaking?[0,1,4]:[0,1,2,3]).map(i=>'<button class="'+(k===i?'on':'')+'" onclick="show('+i+')">'+tabs[i]+'</button>').join('')
 view.innerHTML='<h2>'+tabs[k]+'</h2><div id="intro"></div><div id="bar"></div><div id="status" role="status"></div><div id="body"></div>'
 if(!k){$('#intro').innerHTML='<input type="search" placeholder="Поиск по теме или дате" aria-label="Поиск по теме или дате" oninput="lessons(this.value)">';lessons('')}
-if(k===1){$('#intro').innerHTML='<p>Выберите тему для тренировки без таймера.</p>'+topicButtons(range(0,titles.length))+'<button onclick="this.parentNode.innerHTML= &quot;Повторение всех тем&quot;;run(range(0,26))">Повторение всех тем</button>'}
+if(k===1){$('#intro').innerHTML='<p>Выберите тему для тренировки без таймера.</p>'+(speaking?talkButtons(range(0,spoken.length)):topicButtons(academicTopics))+'<button onclick="this.parentNode.innerHTML= &quot;Повторение всех тем&quot;;run(speaking?shuffle([...new Set(talkIds.flat())]):range(0,22))">Повторение всех тем</button>'}
 if(k===2||k===3)landing()
 if(k===4){
 $('#intro').innerHTML='<p>Ответьте вслух своими словами, затем выберите подходящий вариант. В тренировке 18 вопросов по темам занятий и 30 заданий на слова и выражения по теме «Изобретения и открытия».</p>'
 run(shuffle([...range(58,18),...dictionary.flat()]))}
 scrollTo(0,0)}
-function lessons(v){$('#body').innerHTML=units.map(([t,r],i)=>(dates[i]+t+r+links[i].map(j=>titles[j]).join(' ')).toLowerCase().includes(v.trim().toLowerCase())?'<details><summary><em>'+String(i+1).padStart(2,'0')+'</em><span>'+t+'<br><small>'+dates[i]+'</small></span></summary><p>'+r+'</p><strong>Тренировка по теме</strong>'+topicButtons(links[i])+'</details>':'').join('')||'Темы не найдены.'}
 function isTest(){return m===2||m===3}
 function run(arr){ids=arr;answers={};graded=false;$('#body').innerHTML=ids.map((n,i)=>part(i)+'<article id="r'+n+'"><small>'+(i+1)+' из '+ids.length+(n<26?' · '+units[n>>1][0]:'')+'</small><div><strong>'+q[n][0]+'</strong></div><div class="grid">'+shuffle([1,2,3,4]).map((a,j)=>'<button aria-pressed="false" data-a="'+a+'" onclick="choose('+n+','+a+')">'+'АБВГ'[j]+'. '+q[n][a]+'</button>').join('')+'</div><output aria-live="polite"></output></article>').join('')+'<button id="finish" onclick="finish()">'+(isTest()?'Проверить работу':'Показать результат')+'</button>';statusLine()}
 function statusLine(){let c=Object.keys(answers).length;if(deadline){$('#meter').textContent=c+'/'+ids.length;return}
-$('#status').innerHTML='<progress value="'+c+'" max="'+ids.length+'"></progress> Выбрано '+c+' из '+ids.length+(m===1&&topic===-1?' · Решено за всё время '+Object.keys(done).length+' из 26':'')}
+$('#status').innerHTML='<progress value="'+c+'" max="'+ids.length+'"></progress> Выбрано '+c+' из '+ids.length+(m===1&&!speaking&&topic===-1?' · Решено за всё время '+Object.keys(done).filter(n=>+n<22).length+' из 22':'')}
 function choose(n,a){if(graded)return;if(deadline&&Date.now()>=deadline){finish(true);return}answers[n]=a;if(deadline)saveWork();if(m===1&&n<26&&a===1){done[n]=1;try{localStorage.setItem('rus2',JSON.stringify(done))}catch{}}paint(n,!isTest());statusLine()}
 function paint(n,reveal){let el=$('#r'+n),a=answers[n];el.querySelectorAll('button').forEach(b=>{let j=+b.dataset.a;b.disabled=graded;b.setAttribute('aria-pressed',j===a);b.className=reveal&&j===1?'yes':j===a?(reveal?'no':'sel'):''})
 if(reveal){let o=el.querySelector('output');o.className=a===1?'good':'';o.textContent=a===1?'Верно!':(a?'Неверно. ':'Нет ответа. ')+'Правильный ответ — '+q[n][1]+(n<26?' · '+units[n>>1][1]:'')}}
@@ -391,5 +450,5 @@ $('#status').innerHTML='<h2>Правильно '+(ids.length-missed.length)+' и
 $('#status').scrollIntoView()
 }
 let saved=readWork()
-if(saved&&Number.isInteger(saved.variant)&&saved.variant>=0&&saved.variant<20&&saved.deadline){show(saved.mode===3?3:2);start(saved.variant,saved)}else show(0)
+if(saved&&Number.isInteger(saved.variant)&&saved.variant>=0&&saved.variant<20&&saved.deadline){show(saved.mode===3?3:2);start(saved.variant,saved)}else home()
 </script></html>
