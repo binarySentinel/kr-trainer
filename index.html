@@ -1656,7 +1656,73 @@ function solidQ(R, key) {
   return { prompt: 'Какие из SOLID принципов нарушены в коде?', code: t.code, opts: SOLID.slice(), correct: SOLID.map(s => t.ans.includes(s)), explain: t.why,
     secs: key === 'I' || key === 'SO' ? 30 : 60, solidKey: key, deps: t.deps };
 }
+// Fixed student sets. Choice keys are zero-based. Keep order stable for saved attempts.
+const studentSets = {
+  studentA: [
+  ["Что произойдёт при компиляции?", "class Base { public void act() {} }\nclass Child extends Base { public void act(int n) {} }", [0], "Child inherits act() and adds act(int). Java uses the argument list to tell these two overloads apart.", ["Код скомпилируется. Это перегрузка.", "Ошибка: нельзя добавить параметр.", "Код скомпилируется. Это переопределение.", "Ошибка: метод не переопределяет метод родителя."]],
+  ["Какой метод объявлен в интерфейсе Comparator для сравнения двух объектов?", "", [3], "A Comparator compares two objects with compare(a, b). A class that implements Comparable compares itself with another object using compareTo(b).", ["equals", "compareTo", "sort", "compare"]],
+  ["Какое утверждение о String верно?", "", [3], "A String is immutable. Concatenation produces a result while the original text stays the same.", ["String хранит символы в массиве char[], который можно изменять.", "Конкатенация строк изменяет исходный объект.", "String — изменяемый класс.", "Объект String нельзя изменить после создания."]],
+  ["Что верно про непроверяемые (unchecked) исключения?", "", [3], "Unchecked exceptions can occur at runtime. You can catch them or declare them, but the compiler allows you to omit both.", ["Они не могут возникнуть во время выполнения.", "Их обязательно обрабатывать в try-catch.", "Их обязательно объявлять в throws.", "Компилятор не требует их обрабатывать или объявлять."]],
+  ["Какие строки допустимы в методе read()? Рассматривайте строки независимо.", "class Counter {\n    int value;\n    static int count;\n    static int read() {\n        /* строка здесь */\n    }\n}", [1, 3], "A static method has no this. Both count and Counter.count access the shared field. Reading value requires an object.", ["return this.count;", "return count;", "return value;", "return Counter.count;"]],
+  ["Какие модификаторы допустимы при переопределении метода act в подклассе Child?", "class Base { protected void act() {} }\nclass Child extends Base { /* переопределение act */ }", [1, 2], "An override can keep the same access or make it wider. A protected method can stay protected or become public. Both private and package access would hide it from some callers.", ["package-private", "public", "protected", "private"]],
+  ["Что выведет фрагмент кода?", "class Ticket {\n    int number = 5;\n    { number += 3; }\n    Ticket() { number *= 2; }\n}\n\nSystem.out.print(new Ticket().number);", "16", "The field starts at 5. The initializer adds 3 before the constructor doubles 8 to 16."],
+  ["Какие утверждения верны?", "interface Exportable { void export(); }\nclass Service implements Exportable {\n    public void export() {}\n}", [1, 3], "The interface requires public void export() with no arguments. Adding int mode changes the signature. Using protected would reduce the required public access.", ["Можно сузить доступ реализуемого метода до protected.", "Реализация обязана иметь тот же список параметров.", "Вместо реализации достаточно объявить public void export(int mode) {}.", "Подходит объявление public void export() {}."]],
+  ["Какие утверждения верны?", "class Person {}\nclass Student extends Person {}\n\nPerson x = new Student();\nStudent y = (Student) x;", [1, 2, 3], "The object was created as a Student. Assigning it to a Person reference is allowed. Casting back succeeds and keeps the same object, so x == y is true.", ["Приведение вызывает конструктор и создаёт второй объект.", "Явное приведение к Student успешно.", "Неявное приведение к Person допустимо.", "x == y даёт true."]],
+  ["Какие утверждения верны?", "", [0, 1], "Each new expression creates a separate object with its own instance fields. Java can reuse the loaded class. For object references, b = a copies the reference, so both variables point to the same object.", ["Оператор new создаёт новый объект.", "Поля экземпляра принадлежат конкретному объекту.", "Класс загружается в память при каждом вызове new.", "Присваивание b = a копирует объект."]]
+],
+  studentB: [
+  ["Какое исключение возникает при целочисленном делении на ноль?", "", [0], "Integer division by zero throws ArithmeticException. For example, if int b = 0, evaluating 8 / b throws this exception.", ["ArithmeticException", "IOException", "NullPointerException", "SQLException"]],
+  ["Что выведет код?", "class Lamp {\n    int power = 2;\n    { power *= 3; }\n    Lamp() { power += 5; }\n}\n\nSystem.out.print(new Lamp().power);", "11", "The field starts at 2. The initializer multiplies it by 3 to get 6. The constructor adds 5, so power ends at 11."],
+  ["Выберите все верные утверждения о реализации read().", "interface Readable { void read(); }\nclass Service implements Readable {\n    public void read() {}\n}", [0, 1], "The interface requires a public read() with no parameters. A protected method would reduce access. A read(int) method takes an argument and leaves read() unimplemented.", ["Подходит public void read() {}.", "Реализация должна иметь тот же список параметров.", "Можно сузить доступ до protected.", "Достаточно объявить public void read(int mode) {}."]],
+  ["Может ли enum явно наследовать другой класс?", "", [1], "Every Java enum already extends java.lang.Enum. It can implement interfaces, but it cannot choose another superclass.", ["Да, только абстрактный класс.", "Нет, его прямой суперкласс — java.lang.Enum.", "Да, любой класс.", "Да, но только Object."]],
+  ["Что произойдёт при компиляции?", "class Base { public void act() {} }\nclass Child extends Base { public void act(int n) {} }", [0], "Child inherits act() and adds act(int). Java uses the argument list to tell these two overloads apart.", ["Код скомпилируется. Это перегрузка.", "Код скомпилируется. Это переопределение.", "Ошибка: метод не переопределяет метод родителя.", "Ошибка: нельзя добавить параметр."]],
+  ["Что выведет код?", "int a = 10;\nInteger b = a;\nSystem.out.print(b);", [3], "Java automatically wraps the int value 10 in an Integer. This is called autoboxing. Printing b displays the value 10.", ["null", "Ошибка компиляции", "b", "10"]],
+  ["Сколько различных объектов доступно по ссылкам a, b и c после выполнения кода?", "class Cell {}\n\nCell a = new Cell();\nCell b = new Cell();\nCell c = new Cell();\na = b;\nb = c;", "2", "Label the three objects 1, 2 and 3. After a = b, a points to 2. After b = c, both b and c point to 3. The variables now reach two distinct objects, 2 and 3."],
+  ["Что выведет вызов new Child()?", "class Parent {\n    Parent() { System.out.print(\"K\"); }\n}\nclass Child extends Parent {\n    Child() { System.out.print(\"L\"); }\n}", "KL", "Java calls the parent constructor first through an implicit super(). It prints K, then Child prints L. Both use print(), so the letters appear together."],
+  ["Выберите все верные утверждения.", "class Person {}\nclass Student extends Person {}\n\nPerson x = new Student();\nStudent y = (Student) x;", [0, 2, 3], "The object was created as a Student. Assigning it to a Person reference is allowed. Casting back succeeds and keeps the same object, so x == y is true.", ["x == y даёт true.", "Приведение вызывает конструктор и создаёт второй объект.", "Явное приведение к типу потомка здесь выполнится успешно.", "Неявное приведение к родительскому типу допустимо."]],
+  ["Выберите все верные утверждения о переопределении act().", "class Base { public void act() {} }\nclass Child extends Base { /* переопределение act */ }", [1, 3], "Base.act() is public. An override must stay at least as accessible as the original method. Only public meets that requirement here.", ["Допустим protected.", "Доступ нельзя сузить.", "Допустим private.", "Допустим public."]],
+  ["Что выведет код?", "int[] a = {1, 2};\nfor (int i = 0; i <= 2; i++) {\n    try {\n        System.out.print(a[i]);\n    } catch (ArrayIndexOutOfBoundsException e) {\n        System.out.print(\"X\");\n    }\n}", "12X", "The two valid indexes are 0 and 1, so the loop prints 1 and 2. It also tries index 2 because the condition includes 2. The catch block prints X for that invalid index."],
+  ["Как открыть доступ к полю классам того же пакета и подклассам, включая подклассы в другом пакете?", "class Device { /* модификатор */ int code; }", [3], "protected gives access to classes in the same package and to subclasses. A subclass in another package has extra rules about which reference it can use to access the field.", ["private", "public", "final", "protected", "static"]],
+  ["Что выведет код? Вызовы в конце восстановлены для тренировки.", "class Parent {\n    static void m1() { System.out.print(\"1\"); }\n    void m2() { System.out.print(\"2\"); }\n}\nclass Son extends Parent {\n    static void m1() { System.out.print(\"3\"); }\n    @Override void m2() { System.out.print(\"4\"); }\n}\n\nSon p = new Son();\np.m1();\np.m2();", "34", "The variable p is declared as Son, so the static call m1() prints 3. The object is also a Son, so m2() prints 4. Together they produce 34."],
+  ["Какие примеры описывают наследование?", "", [0, 1], "Inheritance describes an “is a” relationship. A bus is a vehicle and a circle is a figure. A folder contains documents and a phone contains a camera. Those are “has a” relationships.", ["Автобус — разновидность транспорта с номером маршрута.", "Circle расширяет Figure и добавляет радиус.", "Папка содержит документы.", "Телефон содержит камеру."]],
+  ["Выберите все верные утверждения.", "class Registry {\n    static int total;\n    int own;\n    Registry() { total++; }\n    void add() { own++; total++; }\n}", [0, 2, 3], "All Registry objects share total, so add() can change it. Java gives this static int a default value of 0 during class preparation. Each object has its own separate own field. A static method would need an object reference to change own.", ["Метод экземпляра может изменить статическое поле.", "Статический метод может изменить поле экземпляра без объекта.", "Статическое поле получает значение по умолчанию при подготовке класса.", "У каждого объекта своё поле экземпляра own."]]
+],
+  studentC: [
+  ["Что выведет код?", "class Signal {\n    int value = 3;\n    { value += 3; }\n    Signal() { value += 2; }\n}\n\nSystem.out.print(new Signal().value);", "8", "The field starts at 3. The initializer adds 3 to get 6. The constructor then adds 2, giving 8."],
+  ["Что выведет код?", "class Shape {\n    static void draw() { System.out.print(\"D\"); }\n    void fill() { System.out.print(\"F\"); }\n}\nclass Circle extends Shape {\n    static void draw() { System.out.print(\"E\"); }\n    void fill() { System.out.print(\"G\"); }\n}\n\nShape s = new Circle();\ns.draw();\ns.fill();", "DG", "The static draw() call uses the declared type Shape and prints D. The instance method fill() uses the actual Circle object and prints G. Both calls use print(), giving DG."],
+  ["Что выведет код?", "try {\n    String s = null;\n    s.length();\n    System.out.print(\"S\");\n} catch (NullPointerException e) {\n    System.out.print(\"T\");\n}", "T", "The variable s is null. Calling s.length() throws NullPointerException before the program reaches the print for S. The catch block prints T."],
+  ["Оба класса в одном пакете. Какие уровни доступа допустимы при переопределении act()?", "class Base { void act() {} }\nclass Child extends Base { /* переопределение act */ }", [0, 1, 3], "Both classes are in the same package, so Child inherits act(). It can keep package access or widen it to protected or public. Using private would reduce access.", ["public", "protected", "private", "Без модификатора"]],
+  ["Может ли enum иметь собственные поля и методы?", "", [0], "An enum can have fields, constructors and methods. For example, each enum constant can store a number and have an instance method that returns it.", ["Да, оно может содержать поля, конструкторы и методы.", "Да, но только статические методы.", "Нет, это запрещено синтаксисом Java.", "Нет, enum содержит только список констант."]],
+  ["Какое объявление добавит перегрузку print()?", "class Printer {\n    void print(String s) {}\n    /* новое объявление */\n}", [1], "Changing the parameter type from String to int creates an overload. Changing only the parameter name, access level or return type still leaves the same print(String) signature.", ["String print(String s) { return \"\"; }", "void print(int n) {}", "void print(String text) {}", "public void print(String s) {}"]],
+  ["Какие модификаторы дают подклассам доступ к read() и запрещают переопределение?", "class Sensor {\n    /* модификаторы */ int read() { return 0; }\n}", [2], "protected lets subclasses call read(). final prevents them from overriding it. Combining the two modifiers satisfies both requirements.", ["protected", "private final", "protected final", "private static"]],
+  ["Какой тип подходит для упорядоченной коллекции с изменяемым количеством элементов?", "", [1], "ArrayList can grow when you add elements and shrink when you remove them. An array has a fixed length once created.", ["int[]", "ArrayList", "StringBuilder", "String"]],
+  ["Какие строки допустимы в read()? Рассматривайте варианты независимо.", "class Version {\n    int value;\n    static int version;\n    static int read() {\n        Version x = new Version();\n        /* строка здесь */\n    }\n}", [1, 3], "The static method can read version directly because it belongs to the class. The field value belongs to an object, so x.value works. There is no this in a static method.", ["return this.value;", "return version;", "return value;", "return x.value;"]],
+  ["Какие утверждения верны?", "", [1, 2], "A class can extend one direct superclass and implement several interfaces. An interface can extend several interfaces. A class uses implements to adopt an interface.", ["Класс может иметь несколько прямых суперклассов.", "Интерфейс может наследовать несколько интерфейсов.", "Класс может наследовать один класс и реализовывать несколько интерфейсов.", "Класс реализует интерфейс с помощью extends."]],
+  ["Что выведет код? Для тренировки размытый символ заменён на P.", "class Parent {\n    Parent(int value) { System.out.print(\"P\"); }\n}\nclass Child extends Parent {\n    Child() { super(5); System.out.print(\"L\"); }\n}\n\nnew Child();", "PL", "super(5) runs Parent first. The constructor receives 5 but prints the literal P used in this practice version. Child then prints L on the same line."],
+  ["Какие утверждения о реализации export() верны?", "interface Exportable { void export(); }\nclass Service implements Exportable {\n    public void export() {}\n}", [0, 3], "The interface requires public void export() with no arguments. Adding int mode changes the signature. Using protected would reduce the required public access.", ["Подходит public void export() {}.", "Достаточно public void export(int mode) {}.", "Можно сузить доступ до protected.", "Нужно сохранить пустой список параметров."]],
+  ["Что нужно сделать при обычном вызове метода, который объявляет throws IOException?", "void read() throws IOException", [0], "IOException is a checked exception. The caller must handle it with a suitable catch block or declare it, or a suitable superclass, in throws.", ["Обработать исключение или объявить его передачу через throws.", "Ничего.", "Удалить вызов.", "Вернуть null."]],
+  ["Какие выражения дадут true?", "String x = new String(\"v\");\nString y = new String(\"v\");\nString z = x;", [0, 2, 3], "The two new String calls create distinct objects with the same text. equals() is true and their hash codes match. The assignment z = x copies the reference, so x == z is true while x == y is false.", ["x.equals(y)", "x == y", "x.hashCode() == y.hashCode()", "x == z"]]
+]
+};
+function studentQuestions(id) {
+  return studentSets[id].map(([prompt, code, key, explain, opts]) => {
+    const q = {prompt, code, explain, pts: 1, secs: 90};
+    if (!opts) return {...q, type: 'text', answer: key};
+    if (key.length === 1) return {...q, type: 'single', opts, correctIdx: key[0]};
+    return {...q, type: 'multi', opts, correct: opts.map((_, i) => key.includes(i))};
+  });
+}
+function priorityQuestions(seed) {
+  const ids = Object.keys(studentSets);
+  const fixed = ids.includes(seed);
+  const order = fixed ? [seed, ...ids.filter(id => id !== seed)] : mk(seed).shuffle(ids);
+  const first = order.flatMap(id => studentQuestions(id).map((q,i) => ({
+    ...q, note: 'По материалам студентов · ' + id.slice(-1) + ' · ' + (i+1)
+  })));
+  return fixed ? first : first.concat(build(seed).map(q => ({...q, pts: 1})));
+}
 function build(seed) {
+  if (Object.hasOwn(studentSets, seed)) return studentQuestions(seed);
   const R = mk(seed);
   const keys = R.sample(['I', 'D', 'SO', 'I', 'D', 'SO', 'S', 'O', 'L'], 9);
   const sol = []; for (const k of keys) { if (!sol.includes(k)) sol.push(k); if (sol.length === 3) break; }
@@ -1674,7 +1740,7 @@ function grade(q, a) {
   const good = sel.filter(i => q.correct[i]).length, bad = sel.length - good;
   return Math.max(0, (good - bad) / nT);
 }
-return { build, grade, mk, SOLID_T, IFACE, ABSTR, OVR, genOverride, genInner, genAbstract, genIface, normCode };
+return { priorityQuestions, studentIds: Object.keys(studentSets), studentCount: id => studentSets[id].length, build, grade, mk, SOLID_T, IFACE, ABSTR, OVR, genOverride, genInner, genAbstract, genIface, normCode };
 })();
 if (typeof module !== 'undefined') module.exports = KR2;
 
@@ -2175,7 +2241,7 @@ const COURSES = {
   prog: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №1', short: 'КР №1', min: CFG.progMinutes,
     desc: 'Основы Java: ветвления, циклы, switch, строки, массивы, методы.', meta: '20 вопросов · ' + CFG.progMinutes + ' минут · максимум 1.00 балла' },
   prog2: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №2', short: 'КР №2', min: 30,
-    desc: 'ООП в Java: принципы SOLID, переопределение и перегрузка методов, полиморфизм, вложенные классы, порядок инициализации, исключения, enum, record, интерфейсы.', meta: '20 вопросов · 30 минут · максимум 1.00 балла' },
+    desc: 'ООП в Java: принципы SOLID, переопределение и перегрузка методов, полиморфизм, вложенные классы, порядок инициализации, исключения, enum, record, интерфейсы.', meta: 'Сначала все 39 вопросов студентов с разбором на английском после сдачи. A, B или C задаёт первый блок (60 минут). Варианты 1–20 и случайный добавляют ещё 20 вопросов (90 минут).' },
   prog3: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №3', short: 'КР №3', min: 20,
     desc: 'Потоки ввода-вывода java.io, коллекции, функциональные интерфейсы и лямбды, JavaFX, локализация (ResourceBundle), состояния потоков, сетевые классы, Stream API, паттерны проектирования.', meta: '10 вопросов · 20 минут · максимум 20 баллов' },
   opd3: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №3', short: 'РК №3', min: 90,
@@ -2192,8 +2258,8 @@ if (exam && (isHidden(exam.course) || !COURSES[exam.course])) exam = null;
 let data = null, dataKey = '', timerId = null, shell = null;
 
 function getData() {
-  const key = exam.course + ':' + exam.seed;
-  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? KR2.build(exam.seed) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? BCOMP.buildVariant(exam.seed) : exam.course === 'opd4' ? MC.build(exam.seed) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
+  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority;
+  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.priority ? KR2.priorityQuestions(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? BCOMP.buildVariant(exam.seed) : exam.course === 'opd4' ? MC.build(exam.seed) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
   return data;
 }
 function save() { store.set('krt.exam', exam); }
@@ -2212,6 +2278,9 @@ function ask(html, buttons) {
 }
 
 /* ---------- главная ---------- */
+const studentLabel = id => 'По материалам студентов · ' + id.slice(-1);
+const studentOpts = () => '<optgroup label="По материалам студентов">' + KR2.studentIds.map(id =>
+  '<option value="' + id + '">Сначала ' + id.slice(-1) + ' · ' + KR2.studentCount(id) + ' из 39</option>').join('') + '</optgroup>';
 const varOpts = () => '<option value="r">Случайный вариант</option>' + Array.from({ length: 20 }, (_, i) => '<option value="' + (i + 1) + '">Вариант ' + (i + 1) + '</option>').join('');
 function histTable() {
   const hist = store.get('krt.hist', []).filter(h => COURSES[h.course]);
@@ -2342,7 +2411,7 @@ function renderGroup(g, sem) {
     ${works.map(w => { const C = COURSES[w]; return `<div class="course">
       <div class="c-info"><h2>${esc(C.name)}</h2><p>${C.desc}</p><p class="meta">${esc(C.meta)}</p>
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>
-      <div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>
+      <div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${w === 'prog2' ? studentOpts() + '<optgroup label="Тренировочные варианты">' + varOpts() + '</optgroup>' : varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>
     </div>`; }).join('')}
   </section>` + histTable();
   main.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
@@ -2355,11 +2424,16 @@ function renderGroup(g, sem) {
 function goHome() { exam = null; store.del('krt.exam'); renderHome(); }
 
 function startExam(course, v, train) {
-  const seed = v === 'r' ? (Math.floor(Math.random() * 4294967296) >>> 0) : GEN.hash(course + '-v' + v);
-  exam = { course, v, seed, train: !!train, label: (v === 'r' ? 'Случайный вариант ' + seed.toString(36).toUpperCase() : 'Вариант ' + v) + (train ? (course === 'prog2' ? ' (слайды)' : ' (обучение)') : ''), startedAt: Date.now(), dur: COURSES[course].min * 60000, answers: {}, term: [], sh: course === 'opd' ? SHELL.newState() : null };
+  const student = course === 'prog2' && KR2.studentIds.includes(v);
+  const seed = student ? v : v === 'r' ? (Math.floor(Math.random() * 4294967296) >>> 0) : GEN.hash(course + '-v' + v);
+  exam = { course, v, seed, train: !!train, label: (student ? studentLabel(v) : v === 'r' ? 'Случайный вариант ' + seed.toString(36).toUpperCase() : 'Вариант ' + v) + (train ? (course === 'prog2' ? ' (слайды)' : ' (обучение)') : ''), startedAt: Date.now(), dur: COURSES[course].min * 60000, answers: {}, term: [], sh: course === 'opd' ? SHELL.newState() : null };
+  if (course === 'prog2') {
+    exam.priority = true;
+    exam.dur = (student ? 60 : 90) * 60000;
+  }
   if (course === 'prog2' && train) {
     exam.qi = 0; exam.qStart = exam.startedAt;
-    exam.dur = KR2.build(seed).reduce((t, q) => t + q.secs, 0) * 1000;
+    exam.dur = KR2.priorityQuestions(seed).reduce((t, q) => t + q.secs, 0) * 1000;
   }
   save(); renderExam();
 }

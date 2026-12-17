@@ -28,7 +28,7 @@ const COURSES = {
   prog: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №1', short: 'КР №1', min: CFG.progMinutes,
     desc: 'Основы Java: ветвления, циклы, switch, строки, массивы, методы.', meta: '20 вопросов · ' + CFG.progMinutes + ' минут · максимум 1.00 балла' },
   prog2: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №2', short: 'КР №2', min: 30,
-    desc: 'ООП в Java: принципы SOLID, переопределение и перегрузка методов, полиморфизм, вложенные классы, порядок инициализации, исключения, enum, record, интерфейсы.', meta: '20 вопросов · 30 минут · максимум 1.00 балла' },
+    desc: 'ООП в Java: принципы SOLID, переопределение и перегрузка методов, полиморфизм, вложенные классы, порядок инициализации, исключения, enum, record, интерфейсы.', meta: 'Сначала все 39 вопросов студентов с разбором на английском после сдачи. A, B или C задаёт первый блок (60 минут). Варианты 1–20 и случайный добавляют ещё 20 вопросов (90 минут).' },
   prog3: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №3', short: 'КР №3', min: 20,
     desc: 'Потоки ввода-вывода java.io, коллекции, функциональные интерфейсы и лямбды, JavaFX, локализация (ResourceBundle), состояния потоков, сетевые классы, Stream API, паттерны проектирования.', meta: '10 вопросов · 20 минут · максимум 20 баллов' },
   opd3: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №3', short: 'РК №3', min: 90,
@@ -45,8 +45,8 @@ if (exam && (isHidden(exam.course) || !COURSES[exam.course])) exam = null;
 let data = null, dataKey = '', timerId = null, shell = null;
 
 function getData() {
-  const key = exam.course + ':' + exam.seed;
-  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? KR2.build(exam.seed) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? BCOMP.buildVariant(exam.seed) : exam.course === 'opd4' ? MC.build(exam.seed) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
+  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority;
+  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.priority ? KR2.priorityQuestions(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? BCOMP.buildVariant(exam.seed) : exam.course === 'opd4' ? MC.build(exam.seed) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
   return data;
 }
 function save() { store.set('krt.exam', exam); }
@@ -65,6 +65,9 @@ function ask(html, buttons) {
 }
 
 /* ---------- главная ---------- */
+const studentLabel = id => 'По материалам студентов · ' + id.slice(-1);
+const studentOpts = () => '<optgroup label="По материалам студентов">' + KR2.studentIds.map(id =>
+  '<option value="' + id + '">Сначала ' + id.slice(-1) + ' · ' + KR2.studentCount(id) + ' из 39</option>').join('') + '</optgroup>';
 const varOpts = () => '<option value="r">Случайный вариант</option>' + Array.from({ length: 20 }, (_, i) => '<option value="' + (i + 1) + '">Вариант ' + (i + 1) + '</option>').join('');
 function histTable() {
   const hist = store.get('krt.hist', []).filter(h => COURSES[h.course]);
@@ -195,7 +198,7 @@ function renderGroup(g, sem) {
     ${works.map(w => { const C = COURSES[w]; return `<div class="course">
       <div class="c-info"><h2>${esc(C.name)}</h2><p>${C.desc}</p><p class="meta">${esc(C.meta)}</p>
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>
-      <div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>
+      <div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${w === 'prog2' ? studentOpts() + '<optgroup label="Тренировочные варианты">' + varOpts() + '</optgroup>' : varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>
     </div>`; }).join('')}
   </section>` + histTable();
   main.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
@@ -208,11 +211,16 @@ function renderGroup(g, sem) {
 function goHome() { exam = null; store.del('krt.exam'); renderHome(); }
 
 function startExam(course, v, train) {
-  const seed = v === 'r' ? (Math.floor(Math.random() * 4294967296) >>> 0) : GEN.hash(course + '-v' + v);
-  exam = { course, v, seed, train: !!train, label: (v === 'r' ? 'Случайный вариант ' + seed.toString(36).toUpperCase() : 'Вариант ' + v) + (train ? (course === 'prog2' ? ' (слайды)' : ' (обучение)') : ''), startedAt: Date.now(), dur: COURSES[course].min * 60000, answers: {}, term: [], sh: course === 'opd' ? SHELL.newState() : null };
+  const student = course === 'prog2' && KR2.studentIds.includes(v);
+  const seed = student ? v : v === 'r' ? (Math.floor(Math.random() * 4294967296) >>> 0) : GEN.hash(course + '-v' + v);
+  exam = { course, v, seed, train: !!train, label: (student ? studentLabel(v) : v === 'r' ? 'Случайный вариант ' + seed.toString(36).toUpperCase() : 'Вариант ' + v) + (train ? (course === 'prog2' ? ' (слайды)' : ' (обучение)') : ''), startedAt: Date.now(), dur: COURSES[course].min * 60000, answers: {}, term: [], sh: course === 'opd' ? SHELL.newState() : null };
+  if (course === 'prog2') {
+    exam.priority = true;
+    exam.dur = (student ? 60 : 90) * 60000;
+  }
   if (course === 'prog2' && train) {
     exam.qi = 0; exam.qStart = exam.startedAt;
-    exam.dur = KR2.build(seed).reduce((t, q) => t + q.secs, 0) * 1000;
+    exam.dur = KR2.priorityQuestions(seed).reduce((t, q) => t + q.secs, 0) * 1000;
   }
   save(); renderExam();
 }
