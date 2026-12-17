@@ -260,6 +260,12 @@ function studentQuestions(id) {
     return {...q, type: 'multi', opts, correct: opts.map((_, i) => key.includes(i))};
   });
 }
+function mixed(seed) {
+  const r = mk(seed);
+  const selected = Object.keys(studentSets).flatMap(id => r.sample(studentQuestions(id), 4));
+  return r.shuffle(selected.concat(r.sample(build(seed), 8))).map(q => ({...q, pts: 1}));
+}
+// Restore attempts saved before the sets became independent.
 function priorityQuestions(seed) {
   const ids = Object.keys(studentSets);
   const fixed = ids.includes(seed);
@@ -288,6 +294,6 @@ function grade(q, a) {
   const good = sel.filter(i => q.correct[i]).length, bad = sel.length - good;
   return Math.max(0, (good - bad) / nT);
 }
-return { priorityQuestions, studentIds: Object.keys(studentSets), studentCount: id => studentSets[id].length, build, grade, mk, SOLID_T, IFACE, ABSTR, OVR, genOverride, genInner, genAbstract, genIface, normCode };
+return { mixed, priorityQuestions, studentIds: Object.keys(studentSets), studentCount: id => studentSets[id].length, build, grade, mk, SOLID_T, IFACE, ABSTR, OVR, genOverride, genInner, genAbstract, genIface, normCode };
 })();
 if (typeof module !== 'undefined') module.exports = KR2;
