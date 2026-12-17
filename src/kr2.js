@@ -260,6 +260,24 @@ function studentQuestions(id) {
     return {...q, type: 'multi', opts, correct: opts.map((_, i) => key.includes(i))};
   });
 }
+function exam15(seed, random) {
+  let questions;
+  if (random) {
+    const r = mk(seed);
+    const students = Object.keys(studentSets).flatMap(id => r.sample(studentQuestions(id), 4));
+    questions = r.shuffle(students.concat(r.sample(build(seed), 3)));
+  } else {
+    questions = build(seed).slice(0, 15);
+    // Supplement incomplete sets with other student questions.
+    const extra = seed === 'studentA' ? [0, 3, 5, 6, 10] : seed === 'studentC' ? [14] : [];
+    if (extra.length) {
+      const bank = studentQuestions('studentB');
+      questions.push(...extra.map(i => bank[i]));
+    }
+  }
+  return questions.map(q => ({...q, pts: 1, secs: 120}));
+}
+// Legacy random attempts retain their original order and length.
 function mixed(seed) {
   const r = mk(seed);
   const selected = Object.keys(studentSets).flatMap(id => r.sample(studentQuestions(id), 4));
@@ -294,6 +312,6 @@ function grade(q, a) {
   const good = sel.filter(i => q.correct[i]).length, bad = sel.length - good;
   return Math.max(0, (good - bad) / nT);
 }
-return { mixed, priorityQuestions, studentIds: Object.keys(studentSets), studentCount: id => studentSets[id].length, build, grade, mk, SOLID_T, IFACE, ABSTR, OVR, genOverride, genInner, genAbstract, genIface, normCode };
+return { exam15, mixed, priorityQuestions, studentIds: Object.keys(studentSets), studentCount: id => studentSets[id].length, build, grade, mk, SOLID_T, IFACE, ABSTR, OVR, genOverride, genInner, genAbstract, genIface, normCode };
 })();
 if (typeof module !== 'undefined') module.exports = KR2;
