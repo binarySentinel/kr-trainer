@@ -179,6 +179,11 @@ table.mem td{padding:3px 4px;color:#9aa1a9}table.mem td.nz{color:#1d3f99;backgro
 #examReminder{color:#263651;border:0;border-radius:16px;padding:24px;width:min(410px,90vw);line-height:1.5}
 #examReminder strong{font-size:22px}
 #examReminder::backdrop{background:rgba(13,25,48,.58)}
+body:has(#examReminder[open]) #app{visibility:hidden}
+.activityReport{border-left:3px solid var(--blue);padding:8px 14px;margin:12px 0}
+.activityReport summary{color:var(--blue);cursor:pointer;margin:6px 0}
+.activityReport ol{max-height:220px;overflow:auto;padding-left:28px;font-size:14px}
+.activityReport time{font-variant-numeric:tabular-nums}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>

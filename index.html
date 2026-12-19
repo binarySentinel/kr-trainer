@@ -179,6 +179,11 @@ table.mem td{padding:3px 4px;color:#9aa1a9}table.mem td.nz{color:#1d3f99;backgro
 #examReminder{color:#263651;border:0;border-radius:16px;padding:24px;width:min(410px,90vw);line-height:1.5}
 #examReminder strong{font-size:22px}
 #examReminder::backdrop{background:rgba(13,25,48,.58)}
+body:has(#examReminder[open]) #app{visibility:hidden}
+.activityReport{border-left:3px solid var(--blue);padding:8px 14px;margin:12px 0}
+.activityReport summary{color:var(--blue);cursor:pointer;margin:6px 0}
+.activityReport ol{max-height:220px;overflow:auto;padding-left:28px;font-size:14px}
+.activityReport time{font-variant-numeric:tabular-nums}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
@@ -2611,7 +2616,7 @@ function renderGroup(g, sem) {
       <div class="c-info"><h2>${esc(C.name)}</h2><p>${C.desc}</p><p class="meta">${esc(C.meta)}</p>
       ${g === 'prog' ? `<label class="chk"><input type="checkbox" id="guard-${w}" aria-describedby="rules-${w}"> Режим экзамена</label>
       <details class="guardRules" id="rules-${w}"><summary>Как работает режим экзамена?</summary>
-      Полный экран, если доступен. При смене вкладки, потере фокуса или выходе из полного экрана появится напоминание. Копирование и вставка отключены. Счётчик хранится в браузере и не влияет на оценку. Сайт не видит другие окна, расширения или использование ИИ.</details>` : ''}
+Как в LMS, мы стараемся заметить попытки списывания. Смена вкладки, потеря фокуса и попытки скопировать или вставить текст попадают в отчёт на этом устройстве.</details>` : ''}
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>
       <div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${w === 'prog2' ? java2Opts() : varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>
     </div>`; }).join('')}
@@ -2634,59 +2639,69 @@ reminder.innerHTML = `<strong id="reminderTitle">👀 Куда это мы?</str
   <p class="muted">Таймер идёт. Баллы не снимаются.</p>
   <button class="btn primary">Вернуться к заданиям</button>`;
 document.body.append(reminder);
-let away = false, focusDelay, ownsScreen = false;
+let away = false, focusDelay;
 function guarded() {
   return exam && exam.guard && !exam.finishedAt && Date.now() < exam.startedAt + exam.dur;
-}
-function enterScreen() {
-  if (guarded() && document.fullscreenEnabled && !document.fullscreenElement) {
-    document.documentElement.requestFullscreen().then(() => {
-      ownsScreen = true;
-      if (!guarded()) stopGuard();
-    }).catch(() => {}); // Focus reminders still work without fullscreen.
-  }
 }
 function stopGuard() {
   clearTimeout(focusDelay);
   away = false;
   reminder.close();
-  if (ownsScreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  ownsScreen = false;
 }
-reminder.querySelector('button').onclick = () => { reminder.close(); enterScreen(); };
-function warn(reason) {
-  if (!guarded() || reminder.open) return;
+reminder.querySelector('button').onclick = () => reminder.close();
+const signals = {
+  hidden: 'Вкладка с контрольной была скрыта.',
+  blur: 'Окно с контрольной потеряло фокус.',
+  copy: 'Копирование заблокировано.',
+  cut: 'Вырезание заблокировано.',
+  paste: 'Вставка заблокирована.',
+  drag: 'Перетаскивание текста заблокировано.'
+};
+function warn(kind) {
+  if (!guarded()) return;
   exam.warnings++;
+  const events = exam.activity ||= [];
+  events.push({ms: Date.now() - exam.startedAt, kind});
+  if (events.length > 200) events.shift();
   save();
   const badge = document.getElementById('warningCount');
   if (badge) badge.textContent = exam.warnings;
-  reminder.querySelector('#reason').textContent = reason;
-  reminder.showModal();
+  reminder.querySelector('#reason').textContent = signals[kind];
+  if (!reminder.open) reminder.showModal();
 }
+function activityReport() {
+  const events = exam.activity || [];
+  const rows = events.map(e => '<li><time>' + fmtTime(e.ms) + '</time> · ' + esc(signals[e.kind] || 'Событие') + '</li>').join('');
+  return `<section class="activityReport"><strong>Режим экзамена · событий: ${exam.warnings}</strong>
+    ${rows ? '<details><summary>Отчёт за попытку</summary><ol>' + rows + '</ol></details>' : ''}
+    ${exam.warnings > events.length ? '<p>Часть событий не вошла в подробный отчёт.</p>' : ''}
+    <small>События не доказывают списывание и не влияют на оценку.</small></section>`;
+}
+// Blur and visibilitychange often describe the same departure.
 function checkFocus() {
   clearTimeout(focusDelay);
   if (!guarded()) return;
-  if (document.hidden || !document.hasFocus()) {
-    if (!away) {
-      away = true;
-      warn(document.hidden ? 'Вкладка с контрольной была скрыта.' : 'Окно с контрольной потеряло фокус.');
-    }
-  } else away = false;
+  if (!document.hidden && document.hasFocus()) { away = false; return; }
+  if (away) return;
+  away = true;
+  warn(document.hidden ? 'hidden' : 'blur');
 }
-window.addEventListener('blur', () => { clearTimeout(focusDelay); focusDelay = setTimeout(checkFocus, 350); });
+window.addEventListener('blur', () => {
+  if (!guarded()) return;
+  clearTimeout(focusDelay);
+  focusDelay = setTimeout(checkFocus, 200);
+});
 window.addEventListener('focus', checkFocus);
 document.addEventListener('visibilitychange', checkFocus);
-document.addEventListener('fullscreenchange', () => {
-  if (document.fullscreenElement || !ownsScreen) return;
-  ownsScreen = false;
-  if (!away) warn('Вы вышли из полноэкранного режима.');
-});
-for (const event of ['copy', 'cut', 'paste']) {
+for (const event of ['copy', 'cut', 'paste', 'dragstart', 'drop', 'beforeinput']) {
   main.addEventListener(event, e => {
     if (!guarded()) return;
+    if (event === 'beforeinput' && !['insertFromPaste','insertFromDrop'].includes(e.inputType)) return;
     e.preventDefault();
-    warn('В режиме экзамена копирование, вырезание и вставка отключены.');
-  });
+    const kind = event === 'beforeinput' ? (e.inputType === 'insertFromPaste' ? 'paste' : 'drag')
+      : event === 'drop' || event === 'dragstart' ? 'drag' : event;
+    if (!reminder.open) warn(kind);
+  }, true);
 }
 
 function startExam(course, v, train, guard = false) {
@@ -2700,7 +2715,7 @@ function startExam(course, v, train, guard = false) {
     exam.guard = true;
     exam.warnings = 0;
     exam.label += ' · Экзамен';
-    enterScreen();
+    exam.activity = [];
   }
   if (java2) exam.exam15 = true;
   if (java2 && v === 'r') exam.mixed = true;
@@ -3174,7 +3189,7 @@ function resultHead(big, sub) {
   const used = exam.finishedAt - exam.startedAt;
   return `<div class="res-head"><div><p class="muted">${esc(COURSES[exam.course].title)}. ${esc(COURSES[exam.course].name)}, ${esc(exam.label.toLowerCase())}</p>
    <p class="score">${big}</p><p>${sub}</p>
-   ${exam.guard ? '<p>Напоминаний за попытку: ' + exam.warnings + '. На оценку не влияют.</p>' : ''}
+   ${exam.guard ? activityReport() : ''}
    <p class="muted">Затрачено времени: ${fmtTime(used)} из ${fmtTime(exam.dur)}${exam.timeout ? '. Время вышло, ответы сданы автоматически' : ''}</p></div>
    <div class="res-btns"><button class="btn primary" id="again">Новая попытка</button><button class="btn" id="home">На главную</button></div></div>`;
 }
