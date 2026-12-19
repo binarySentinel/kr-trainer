@@ -287,45 +287,60 @@ for (const event of ['copy', 'cut', 'paste', 'dragstart', 'drop', 'beforeinput']
   }, true);
 }
 
-// Confirm a real hide/show cycle before exposing a guarded attempt.
+// Check for a visibility or focus transition before exposing a guarded attempt.
 function verifyVisibility(ready) {
   const panel = document.createElement('dialog');
   panel.id = 'visibilityCheck';
   panel.setAttribute('aria-labelledby', 'checkTitle');
   panel.innerHTML = `<strong id="checkTitle">Проверка режима экзамена</strong>
-    <p>Переключитесь на другую вкладку в этом окне и вернитесь сюда.</p>
+    <p>Откройте другую вкладку в этом окне на пару секунд и вернитесь. Можно также свернуть окно и открыть его снова.</p>
     <p role="status">Ждём смены вкладки… Таймер ещё не запущен.</p>
-    <p class="muted">Если проверка не проходит, отключите расширения вроде Always Active Window и обновите страницу.</p>
+    <p class="muted">Если кнопка неактивна, обновите страницу после отключения расширений и повторите проверку.</p>
     <button class="btn primary" disabled>Начать контрольную</button>
     <button class="btn">Отмена</button>`;
   document.body.append(panel);
   const [begin, cancel] = panel.querySelectorAll('button');
   const status = panel.querySelector('[role=status]');
-  let hidden = false;
-  function changed(e) {
-    if (!e.isTrusted) return;
-    if (document.hidden && document.visibilityState === 'hidden') {
-      hidden = true;
-      begin.disabled = true;
-    } else if (hidden && !document.hidden && document.visibilityState === 'visible') {
-      hidden = false;
-      status.textContent = 'Проверка пройдена. Можно начинать!';
+  // Read current state too: the browser can deliver focus and visibility
+  // events in either order, or coalesce them during a quick tab switch.
+  let left = false, passed = false;
+  function observe() {
+    if (passed || !panel.open) return;
+    if (document.hidden || document.visibilityState === 'hidden' || !document.hasFocus()) {
+      left = true;
+    } else if (left) {
+      passed = true;
       begin.disabled = false;
+      status.textContent = 'Проверка пройдена. Можно начинать!';
       begin.focus();
+      detach();
     }
   }
-  function cleanup() {
+  function changed(e) {
+    if (!e.isTrusted) return;
+    observe();
+  }
+  const poll = setInterval(observe, 150);
+  function detach() {
+    clearInterval(poll);
     document.removeEventListener('visibilitychange', changed, true);
+    window.removeEventListener('blur', changed);
+    window.removeEventListener('focus', changed);
+  }
+  function cleanup() {
+    detach();
     window.removeEventListener('hashchange', cleanup);
     panel.close();
     panel.remove();
   }
   document.addEventListener('visibilitychange', changed, true);
+  window.addEventListener('blur', changed);
+  window.addEventListener('focus', changed);
   window.addEventListener('hashchange', cleanup);
   cancel.onclick = cleanup;
   panel.oncancel = cleanup;
   begin.onclick = () => {
-    if (begin.disabled || document.hidden || !document.hasFocus()) return;
+    if (!passed || document.hidden) return;
     cleanup();
     ready();
   };
