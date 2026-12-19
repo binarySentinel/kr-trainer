@@ -3804,13 +3804,14 @@ function mcTable(v, mode) {
   const body = v.rows.map((exp, i) => {
     const cells = MC.COLS.map(c => {
       const val = m[i + '|' + c] || '';
-      if (mode === 'exam') return `<td><input class="tc${c === 'mr' ? ' w10' : c.startsWith('mp') ? ' w2' : ''}" data-i="${i}" data-c="${c}" value="${esc(val)}" maxlength="${MC.WID[c]}" autocomplete="off" spellcheck="false" aria-label="${MCH[c] || 'Ячейка'}, строка ${i + 1}"></td>`;
-      const ok = !shown[i] && MC.norm(c, val) === exp[c];
+      if (mode === 'exam') return `<td><input class="tc${c === 'mr' ? ' w10' : c.startsWith('mp') ? ' w2' : ''}" ${shown[i] ? 'readonly' : ''} data-i="${i}" data-c="${c}" value="${esc(val)}" maxlength="${MC.WID[c]}" autocomplete="off" spellcheck="false" aria-label="${MCH[c] || 'Ячейка'}, строка ${i + 1}"></td>`;
+      if (shown[i]) return '<td title="Подсказка · без баллов">' + esc(exp[c]) + '</td>';
+      const ok = MC.norm(c, val) === exp[c];
       return ok ? `<td class="cok">${esc(exp[c])}</td>` : `<td class="cbad"><s>${esc(val || '—')}</s><b>${esc(exp[c])}</b></td>`;
     }).join('');
-    const btns = tr ? `<td><button class="mini" data-copy="${i}" title="Скопировать регистры из строки выше" ${i ? '' : 'disabled'}>↓</button></td><td><button class="mini" data-check="${i}">Проверить</button></td><td><button class="mini" data-show="${i}">Показать</button></td>` : '';
+    const btns = tr && shown[i] ? '<td colspan="3">Подсказка · без баллов</td>' : tr ? `<td><button class="mini" data-copy="${i}" title="Скопировать регистры из строки выше">↓</button></td><td><button class="mini" data-check="${i}">Проверить</button></td><td><button class="mini" data-show="${i}">Показать</button></td>` : '';
     const d = mode === 'review' ? `<td class="mn">${esc((MC.LB[parseInt(exp.mp, 16)] ? MC.LB[parseInt(exp.mp, 16)] + ': ' : '') + exp.desc)}</td>` : '';
-    return `<tr class="cmd${shown[i] ? ' shown' : ''}"><td>${i + 1}</td>${cells}${btns}${d}</tr>`;
+    return `<tr class="cmd${shown[i] ? ' shown' : ''}"><td>${i + 1}${shown[i] && mode === 'review' ? ' · подсказка' : ''}</td>${cells}${btns}${d}</tr>`;
   }).join('');
   const H = MC.hx;
   const initial = ['—', H(v.value ?? v.ip,4), '0000000000', H(v.ip,3), H(v.cr,4), H(v.ar,3), H(v.dr,4), H(v.sp,3), H(v.br,4), H(v.ac,4), MC.nzvc(v.ps), '01'];
@@ -3831,6 +3832,7 @@ function renderOpd4() {
     ${v.special ? '<p class="hint">Вариант 2: в исходном тренажёре путь к ASR отличается от стандартного листинга. После 07 идут 7D, 7E и 89.</p>' : ''}
     <p>Выполните команду по тактам (по одной микрокоманде) до останова. Для каждой микрокоманды укажите: адрес микрокоманды (МП), содержимое ячейки ${MC.hx(v.watch, 3)}, MR и значения регистров <b>после выполнения</b> микрокоманды, адрес следующей микрокоманды.</p>
     <p class="hint">МП — две шестнадцатеричные цифры, MR — десять, IP, AR, SP — три, остальные регистры — четыре. NZVC — четыре бита, например <code>0101</code>. Строк в таблице столько же, сколько микрокоманд будет выполнено.</p>
+    ${exam.train ? '<p class="hint">↓ переносит значения из предыдущей строки в пустые поля. В первой строке используйте ↓ для копирования из «Старт». После «Показать» строка не приносит баллов.</p>' : ''}
     ${mcListing()}
     <div class="c-start"><button class="btn" id="checkMicro">Проверить всё</button><span role="status" id="microScore"></span></div>
     ${mcTable(v, 'exam')}
@@ -3840,13 +3842,16 @@ function renderOpd4() {
   const score = document.getElementById('microScore');
   function report() {
     const g = gradeOpd4();
-    score.textContent = 'Верно: ' + g.ok + ' из ' + g.tot + ' (' + pct(g.total) + ') · Проверок: ' + (a.checks || 0);
+    const hints = Object.keys(a.shown).length;
+    score.textContent = 'Зачтено ячеек: ' + g.ok + ' из ' + g.tot + ' (' + pct(g.total) + ') · Проверок: ' + (a.checks || 0) +
+      (hints ? ' · Строк с подсказкой: ' + hints + ' (без баллов)' : '');
   }
   if (a.checks) report();
   document.getElementById('checkMicro').onclick = () => {
     a.checks = (a.checks || 0) + 1;
     main.querySelectorAll('input[data-i]').forEach(el => {
       const {i,c} = el.dataset;
+      if (a.shown[i]) return;
       const ok = MC.norm(c, el.value) === v.rows[i][c];
       el.classList.toggle('ok', ok); el.classList.toggle('bad', !ok);
     });
@@ -3868,19 +3873,35 @@ function renderOpd4() {
     const nx = main.querySelector(`input[data-i="${ni}"][data-c="${MC.COLS[nk]}"]`);
     if (nx) { e.preventDefault(); nx.focus(); nx.select(); }
   };
-  function refreshRows() {
-    const table = main.querySelector('.microScroll');
-    const {scrollTop,scrollLeft} = table;
-    save(); renderOpd4();
-    main.querySelector('.microScroll').scrollTo(scrollLeft,scrollTop);
-  }
   main.onclick = e => {
     const ds = e.target.dataset || {}, c = ds.check ?? ds.show ?? ds.copy;
     if (c == null) return;
     const i = +c, exp = v.rows[i];
-    if (ds.copy != null) { ['mem', 'ip', 'cr', 'ar', 'dr', 'sp', 'br', 'ac', 'nzvc'].forEach(col => { if (!a.m[i + '|' + col]) a.m[i + '|' + col] = a.m[(i - 1) + '|' + col] || ''; }); if (!a.m[i + '|mp']) a.m[i + '|mp'] = a.m[(i - 1) + '|mp2'] || ''; refreshRows(); return; }
-    if (ds.show != null) { MC.COLS.forEach(col => { a.m[i + '|' + col] = exp[col]; }); a.shown[i] = true; refreshRows(); return; }
-    MC.COLS.forEach(col => { const inp = main.querySelector(`input[data-i="${i}"][data-c="${col}"]`); const ok = MC.norm(col, a.m[i + '|' + col]) === exp[col]; inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok); });
+    if (ds.copy != null || ds.show != null) {
+      const reveal = ds.show != null;
+      const row = e.target.closest('tr');
+      const initial = main.querySelector('.mct tr.data').cells;
+      row.querySelectorAll('input').forEach(input => {
+        const col = input.dataset.c, key = i + '|' + col;
+        if (!reveal && (input.value || col === 'mr' || col === 'mp2')) return;
+        const source = col === 'mp' ? 'mp2' : col;
+        const old = i ? a.m[(i-1) + '|' + source] : initial[MC.COLS.indexOf(source)+1].textContent;
+        input.value = a.m[key] = reveal ? exp[col] : old || '';
+        input.classList.remove('ok','bad');
+        if (reveal) input.readOnly = true;
+      });
+      if (reveal) {
+        a.shown[i] = true;
+        row.classList.add('shown');
+        row.querySelectorAll('button').forEach(btn => btn.closest('td').remove());
+        const hint = row.insertCell();
+        hint.colSpan = 3;
+        hint.textContent = 'Подсказка · без баллов';
+      }
+      score.textContent = '';
+      save(); updProgress(); return;
+    }
+    MC.COLS.forEach(col => { const inp = main.querySelector(`input[${shown[i] ? 'readonly' : ''} data-i="${i}"][data-c="${col}"]`); const ok = MC.norm(col, a.m[i + '|' + col]) === exp[col]; inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok); });
   };
   document.getElementById('finish2').onclick = confirmFinish;
   updProgress();
