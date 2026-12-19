@@ -19,7 +19,7 @@ const store = {
 };
 const GROUPS = {
   prog: { title: 'Программирование', about: 'Контрольные работы по Java.', sems: [['prog', 'prog2'], ['prog3']] },
-  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'micro2', 'opd2'], ['opd3', 'opd4']] }
+  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'micro2'], ['opd3', 'opd4']] }
 };
 const QL = c => c === 'prog3' ? KR3 : KR2;
 const isHidden = w => typeof HIDDEN !== 'undefined' && HIDDEN.includes(w);
@@ -38,7 +38,7 @@ const COURSES = {
   opd: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №1', short: 'РК №1', min: CFG.opdMinutes,
     desc: 'Задание 1: дерево каталогов, содержимое файлов и права доступа (в терминале).<br>Задание 2: перевод в 16-ю систему, сложение в 16-разрядном дополнительном коде, флаги C и V.', meta: '2 задания · ' + CFG.opdMinutes + ' минут' },
   micro2: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №2', short: 'РК №2', min: CFG.opd2Minutes,
-    desc: 'Трассировка микропрограммы БЭВМ. Введите номер из <a href="https://205826.github.io/MicroProgramTracingBasicComputer/" target="_blank" rel="noopener">тренажёра 205826</a> или выберите случайный вариант.',
+    desc: 'Трассировка микропрограммы БЭВМ. Введите номер варианта или выберите случайный вариант.',
     meta: 'Варианты 1–3 и 100–700 · 60 минут', train: true },
   opd2: { group: 'opd', title: 'ОПД', name: 'Дополнительная практика · трассировка и формула', short: 'Формула', min: CFG.opd2Minutes,
     desc: 'Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: '2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
