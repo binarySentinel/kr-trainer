@@ -19,7 +19,7 @@ const store = {
 };
 const GROUPS = {
   prog: { title: 'Программирование', about: 'Контрольные работы по Java.', sems: [['prog', 'prog2'], ['prog3']] },
-  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'micro2'], ['opd3', 'opd4']] }
+  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'opd2', 'micro2'], ['opd3', 'opd4']] }
 };
 const QL = c => c === 'prog3' ? KR3 : KR2;
 const isHidden = w => typeof HIDDEN !== 'undefined' && HIDDEN.includes(w);
@@ -37,10 +37,10 @@ const COURSES = {
     desc: 'Трассировка микропрограммы: выполнение одной команды БЭВМ по микрокомандам. Для каждой микрокоманды — её адрес, содержимое MR, значения регистров, флаги и адрес следующей микрокоманды.', meta: '1 задание · 60 минут', train: true },
   opd: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №1', short: 'РК №1', min: CFG.opdMinutes,
     desc: 'Задание 1: дерево каталогов, содержимое файлов и права доступа (в терминале).<br>Задание 2: перевод в 16-ю систему, сложение в 16-разрядном дополнительном коде, флаги C и V.', meta: '2 задания · ' + CFG.opdMinutes + ' минут' },
-  micro2: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №2', short: 'РК №2', min: CFG.opd2Minutes,
+  micro2: { group: 'opd', title: 'ОПД', name: 'Практика · трассировка микропрограммы', short: 'Микропрограмма', min: CFG.opd2Minutes,
     desc: 'Трассировка микропрограммы БЭВМ. Введите номер варианта или выберите случайный вариант.',
     meta: 'Варианты 1–3 и 100–700 · 60 минут', train: true },
-  opd2: { group: 'opd', title: 'ОПД', name: 'Дополнительная практика · трассировка и формула', short: 'Формула', min: CFG.opd2Minutes,
+  opd2: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №2', short: 'РК №2', min: CFG.opd2Minutes,
     desc: 'Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: '2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
 };
 let exam = store.get('krt.exam', null);
@@ -631,13 +631,19 @@ function renderOpd2() {
   <div class="sheet task t2">
     <h2>Задание 2</h2>
     <p>Какую формулу вычисляет программа? A — ячейка ${BCOMP.hx(v.aA, 3)}, B — ячейка ${BCOMP.hx(v.aB, 3)}, результат C записывается в ячейку ${BCOMP.hx(v.aC, 3)}.</p>
-    <div class="opts">${v.options.list.map((o, j) => `<label class="opt"><input type="radio" name="f" data-f="${j}" ${a.f === j ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>
+    <label for="formula">Введите формулу для C</label>
+    <input id="formula" class="ans" maxlength="120" spellcheck="false" autocomplete="off" placeholder="Например, C = 2*A - B + 1" value="${typeof a.f === 'string' ? esc(a.f) : ''}">
+    <details ${typeof a.f === 'number' ? 'open' : ''}><summary>Или выбрать из вариантов ответа</summary>
+    <div class="opts">${v.options.list.map((o, j) => `<label class="opt"><input type="radio" name="f" data-f="${j}" ${a.f === j ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></details>
   </div>
   <div class="endrow"><button class="btn primary" id="finish2">Завершить попытку</button></div>
   </section>`;
   main.oninput = main.onchange = e => {
     const el = e.target;
-    if (el.dataset.f != null) { a.f = +el.dataset.f; }
+    if (el.id === 'formula') {
+      a.f = el.value.trim() ? el.value : null;
+      main.querySelectorAll('[data-f]').forEach(x=>x.checked=false);
+    } else if (el.dataset.f != null) { a.f = +el.dataset.f; document.getElementById('formula').value = ''; }
     else if (el.dataset.r != null) { el.value = el.value.toUpperCase(); a.t[el.dataset.r + el.dataset.c] = el.value; el.classList.remove('ok', 'bad'); }
     else return;
     save(); updProgress();
@@ -663,11 +669,52 @@ function renderOpd2() {
   document.getElementById('finish2').onclick = confirmFinish;
   updProgress();
 }
+// Parse linear expressions as [A coefficient, B coefficient, constant].
+function matchesFormula(input, expected) {
+  const s = input.toUpperCase().replace(/А/g,'A').replace(/В/g,'B').replace(/С/g,'C')
+    .replace(/\s/g,'').replace(/^C=/,'').replace(/[×·]/g,'*').replace(/−/g,'-')
+    .replace(/(\d)(?=[AB(])/g,'$1*');
+  if (!s || s.length > 200) return false;
+  let i = 0;
+  function atom() {
+    if (s[i] === '-') { i++; return atom().map(x=>-x); }
+    if (s[i] === '(') { i++; const v=sum(); if(s[i++]!==')') throw Error(); return v; }
+    if (s[i] === 'A') { i++; return [1,0,0]; }
+    if (s[i] === 'B') { i++; return [0,1,0]; }
+    const n = /^\d{1,8}/.exec(s.slice(i));
+    if (!n) throw Error();
+    i+=n[0].length; return [0,0,+n[0]];
+  }
+  function term() {
+    let v=atom();
+    while (s[i]==='*') {
+      i++; let w=atom();
+      if (w[0] || w[1]) [v,w]=[w,v];
+      if (w[0] || w[1]) throw Error();
+      v=v.map(x=>x*w[2]);
+      if (!v.every(Number.isSafeInteger)) throw Error();
+    }
+    return v;
+  }
+  function sum() {
+    let v=term();
+    while (s[i]==='+' || s[i]==='-') {
+      const sign=s[i++]==='+' ? 1 : -1, w=term();
+      v=v.map((x,k)=>x+sign*w[k]);
+      if (!v.every(Number.isSafeInteger)) throw Error();
+    }
+    return v;
+  }
+  try {
+    const [a,b,c]=sum();
+    return i===s.length && a===expected.a && b===expected.b && c===expected.c;
+  } catch { return false; }
+}
 function gradeOpd2() {
   const v = getData(), a = exam.answers, t = a.t || {}, shown = a.shown || {};
   let ok = 0, tot = 0;
   v.rows.forEach((r, i) => BCOMP.COLS.forEach(c => { tot++; if (!shown[i] && BCOMP.checkCell(c, t[i + c], r[c])) ok++; }));
-  const t1 = ok / tot, t2 = a.f === v.options.correct ? 1 : 0;
+  const t1 = ok / tot, t2 = (typeof a.f === "string" ? matchesFormula(a.f,v.lin) : a.f === v.options.correct) ? 1 : 0;
   return { ok, tot, t1, t2, total: 0.8 * t1 + 0.2 * t2 };
 }
 
@@ -968,6 +1015,7 @@ function renderResult() {
       `<div class="sheet task"><h2>Задание 1</h2><p class="muted">Зелёным — верно; красным — ваше значение зачёркнуто, рядом правильное.</p>${traceTable(v, 'review')}
        <h3>Разбор по командам</h3><ol class="expl">${v.prog.map((p, i) => '<li>' + esc(BCOMP.explain(v, i)) + '</li>').join('')}</ol></div>
        <div class="sheet task"><h2>Задание 2</h2>
+       ${typeof a.f === 'string' ? '<p>Ваш ответ: ' + esc(a.f) + '</p>' : ''}
        <ul class="olist">${v.options.list.map((o, j) => `<li class="${j === v.options.correct ? 'right' : ''} ${a.f === j ? 'chosen' : ''}">${esc(o)}${a.f === j ? ' <span class="mk">ваш выбор</span>' : ''}</li>`).join('')}</ul>
        <p class="explain">Значение AC после каждой команды: ${v.prog.map((p, i) => v.forms[i] ? esc(p.mn + (p.arg != null ? ' ' + BCOMP.hx(p.arg, 3) : '') + ' → ' + v.forms[i]) : '').filter(Boolean).join('; ')}.</p></div>`;
   } else {
