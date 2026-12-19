@@ -126,25 +126,29 @@ function buildVariant(seed) {
 
 // Adapt a numbered single instruction into a deterministic two-task exercise.
 // 740–77F is outside the source programs and their operand cells.
-function adapted(n, source) {
+function adapted(n, source, directOnly = false) {
   const t = source, v = buildVariant(0x524B3200 + n);
   const aA = 0x770, aB = 0x771, aC = 0x772;
-  const mem = Object.fromEntries(t.mem);
+  const mem = directOnly ? {} : Object.fromEntries(t.mem);
   mem[aA] = t.ac; mem[aB] = t.value; mem[aC] = t.dr;
   const args = new Map([[v.aA,aA],[v.aB,aB],[v.aC,aC]]);
-  const next = parseInt(t.rows.at(-1).ip,16);
-  const relocated = next in mem;
   const prog = [];
-  if (!relocated) prog.push({addr:t.ip,mn:t.mnem,word:parseInt(t.code,16),source:true});
-  else {
-    // At 740, signed displacement FE resolves to 73F after fetch.
-    mem[0x73F] = t.value;
-    prog.push({addr:0x740,mn:t.mnem.split(' ')[0]+' (0x73F)',word:(parseInt(t.code,16)&0xFF00)|0xFE,source:true});
-  }
-  let base = relocated ? 0x741 : next;
-  if (v.prog.some((_,i)=>base+i in mem)) {
-    prog.push({addr:base,mn:'JUMP',arg:0x740,word:0xC740});
-    base = 0x740;
+  let base = 0x00D, relocated = false;
+  // Preserve the original trace and grading for attempts saved before the change.
+  if (!directOnly) {
+    const next = parseInt(t.rows.at(-1).ip,16);
+    relocated = next in mem;
+    if (!relocated) prog.push({addr:t.ip,mn:t.mnem,word:parseInt(t.code,16),source:true});
+    else {
+      // At 740, signed displacement FE resolves to 73F after fetch.
+      mem[0x73F] = t.value;
+      prog.push({addr:0x740,mn:t.mnem.split(' ')[0]+' (0x73F)',word:(parseInt(t.code,16)&0xFF00)|0xFE,source:true});
+    }
+    base = relocated ? 0x741 : next;
+    if (v.prog.some((_,i)=>base+i in mem)) {
+      prog.push({addr:base,mn:'JUMP',arg:0x740,word:0xC740});
+      base = 0x740;
+    }
   }
   const forms = prog.map(()=>null).concat(v.forms);
   v.prog.forEach((p,i)=>{
@@ -156,7 +160,7 @@ function adapted(n, source) {
     mem[p.addr]=p.word;
   }
   const start = prog[0].addr, memInit = {...mem};
-  const state = {IP:start,CR:t.cr,AR:t.ar,DR:t.dr,SP:t.sp,BR:t.br,AC:t.ac,PS:t.ps,IR:0,mem};
+  const state = directOnly ? {IP:start,CR:0,AR:0,DR:0,SP:0,BR:0,AC:0,PS:4,IR:0,mem} : {IP:start,CR:t.cr,AR:t.ar,DR:t.dr,SP:t.sp,BR:t.br,AC:t.ac,PS:t.ps,IR:0,mem};
   const rows = prog.map(p=>{
     if (p.addr!==state.IP) throw Error('Unexpected IP');
     state.MP=1;
@@ -164,7 +168,7 @@ function adapted(n, source) {
     if (![0xC4,0xDE].includes(state.MP)) throw Error('Invalid instruction');
     return fmtRow({...state,NZVC:MC.nzvc(state.PS)});
   });
-  return {lin:v.lin,formula:v.formula,options:v.options,prog,forms,start,memInit,rows,aA,aB,aC,A:t.ac,B:t.value,C0:t.dr,final:mem[aC],source:t,relocated};
+  return {lin:v.lin,formula:v.formula,options:v.options,prog,forms,start,memInit,rows,aA,aB,aC,A:t.ac,B:t.value,C0:t.dr,final:mem[aC],source:directOnly ? null : t,relocated};
 }
 
 function term(k, name, first) {

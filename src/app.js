@@ -41,15 +41,15 @@ const COURSES = {
     desc: 'Трассировка микропрограммы БЭВМ. Введите номер варианта или выберите случайный вариант.',
     meta: 'Варианты 1–3 и 100–700 · 60 минут', train: true },
   opd2: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №2', short: 'РК №2', min: CFG.opd2Minutes,
-    desc: 'Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: 'Варианты 1–3 и 100–700 · 2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
+    desc: 'Базовые команды БЭВМ. Для обращения к памяти используется только прямая абсолютная адресация.<br>Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: 'Варианты 1–3 и 100–700 · 2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
 };
 let exam = store.get('krt.exam', null);
 if (exam && (isHidden(exam.course) || !COURSES[exam.course])) exam = null;
 let data = null, dataKey = '', timerId = null, shell = null;
 
 function getData() {
-  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15 + ':' + !!exam.numbered;
-  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? (exam.numbered ? BCOMP.adapted(+exam.v,MC.numbered(+exam.v)) : BCOMP.buildVariant(exam.seed)) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
+  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15 + ':' + !!exam.numbered + ':' + !!exam.directOnly;
+  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? (exam.numbered ? BCOMP.adapted(+exam.v,MC.numbered(+exam.v),exam.directOnly) : BCOMP.buildVariant(exam.seed)) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
   return data;
 }
 function save() { store.set('krt.exam', exam); }
@@ -394,7 +394,10 @@ function beginAttempt(course, v, train, guard) {
     exam.label += ' · Экзамен';
     exam.activity = [];
   }
-  if (course === "opd2") exam.numbered = true;
+  if (course === 'opd2') {
+    exam.numbered = true;
+    exam.directOnly = true;
+  }
   if (java2) exam.exam15 = true;
   if (java2 && v === 'r') exam.mixed = true;
   if (course === 'prog2' && train) {
@@ -632,7 +635,7 @@ function renderOpd2() {
   main.innerHTML = `<section class="band exam opd2">
   <div class="sheet task">
     <h2>Задание 1</h2>
-    <p>В памяти БЭВМ находятся программа и данные. Программа запускается с адреса, отмеченного знаком «+». ${v.source ? '' : 'Перед запуском AC = 0000, флаги C = 0, V = 0.'} Заполните таблицу трассировки: значения регистров <b>после выполнения</b> каждой команды.</p>
+    <p>В памяти БЭВМ находятся программа и данные. Программа запускается с адреса, отмеченного знаком «+». ${v.source ? '' : 'Перед запуском AC = 0000, SP = 000, NZVC = 0100.'} Заполните таблицу трассировки: значения регистров <b>после выполнения</b> каждой команды.</p>
     <p class="hint">IP, AR, SP — три шестнадцатеричные цифры, CR, DR, BR, AC — четыре. NZVC — четыре бита, например <code>1001</code> (можно и в виде <code>N--C</code>).</p>
     ${v.source ? adaptedStart(v) : ''}
     ${traceTable(v, 'exam')}

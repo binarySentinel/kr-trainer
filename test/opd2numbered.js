@@ -6,6 +6,25 @@ for (let n=0; n<=701; n++) {
   assert.equal(MC.validNumber(n), (n>=1 && n<=3) || (n>=100 && n<=700));
   if (!MC.validNumber(n)) continue;
   const t = MC.numbered(n), v = BCOMP.adapted(n,t);
+  const d = BCOMP.adapted(n,t,true);
+  assert(!d.source);
+  assert.equal(d.formula,v.formula);
+  assert.equal(d.final,v.final);
+  assert.deepEqual([d.A,d.B,d.C0],[t.ac,t.value,t.dr]);
+  assert.equal(d.prog.at(-1).mn,'HLT');
+  assert.equal(d.prog.at(-2).mn,'ST');
+  d.prog.forEach((p,i)=>{
+    assert(['LD','ADD','SUB','AND','OR','ST','CLA','NOT','NEG','ASL','CLC','ROL','INC','DEC','HLT'].includes(p.mn));
+    if (p.arg != null) {
+      assert([d.aA,d.aB,d.aC].includes(p.arg));
+      assert.equal(p.word & 0xFFF,p.arg);
+    }
+    assert.equal(parseInt(d.rows[i].IP,16),d.start+i+1);
+    assert.equal(d.rows[i].SP,'000');
+    assert.equal(parseInt(d.rows[i].CR,16),p.word);
+    assert(!BCOMP.explain(d,i).includes('undefined'));
+    for (const k of BCOMP.COLS) assert(BCOMP.checkCell(k,d.rows[i][k],d.rows[i][k]));
+  });
   assert.equal(v.final, (v.A*v.lin.a + v.B*v.lin.b + v.lin.c)&65535, String(n));
   assert.equal(v.rows.at(-1).CR, '0100');
   assert.equal(v.rows.at(-2).AR, '772');
