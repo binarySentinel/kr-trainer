@@ -19,7 +19,7 @@ const store = {
 };
 const GROUPS = {
   prog: { title: 'Программирование', about: 'Контрольные работы по Java.', sems: [['prog', 'prog2'], ['prog3']] },
-  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'opd2', 'micro2'], ['opd3', 'opd4']] }
+  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'opd2'], ['opd3', 'opd4']] }
 };
 const QL = c => c === 'prog3' ? KR3 : KR2;
 const isHidden = w => typeof HIDDEN !== 'undefined' && HIDDEN.includes(w);
@@ -41,15 +41,15 @@ const COURSES = {
     desc: 'Трассировка микропрограммы БЭВМ. Введите номер варианта или выберите случайный вариант.',
     meta: 'Варианты 1–3 и 100–700 · 60 минут', train: true },
   opd2: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №2', short: 'РК №2', min: CFG.opd2Minutes,
-    desc: 'Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: '2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
+    desc: 'Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: 'Варианты 1–3 и 100–700 · 2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
 };
 let exam = store.get('krt.exam', null);
 if (exam && (isHidden(exam.course) || !COURSES[exam.course])) exam = null;
 let data = null, dataKey = '', timerId = null, shell = null;
 
 function getData() {
-  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15;
-  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? BCOMP.buildVariant(exam.seed) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
+  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15 + ':' + !!exam.numbered;
+  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? (exam.numbered ? BCOMP.adapted(+exam.v,MC.numbered(+exam.v)) : BCOMP.buildVariant(exam.seed)) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
   return data;
 }
 function save() { store.set('krt.exam', exam); }
@@ -204,9 +204,9 @@ function renderGroup(g, sem) {
       <details class="guardRules" id="rules-${w}"><summary>Как работает режим экзамена?</summary>
 Как в LMS, мы стараемся заметить попытки списывания. Смена вкладки, потеря фокуса и попытки скопировать или вставить текст попадают в отчёт на этом устройстве.</details>` : ''}
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>
-      ${w === 'micro2' ? `<form class="c-start variantEntry" id="microPick">
-        <label for="v-micro2">Номер варианта</label>
-        <input id="v-micro2" inputmode="numeric" placeholder="Например, 324" required autocomplete="off">
+      ${w === 'opd2' ? `<form class="c-start variantEntry" id="microPick">
+        <label for="v-opd2">Номер варианта</label>
+        <input id="v-opd2" inputmode="numeric" placeholder="Например, 324" required autocomplete="off">
         <button class="btn primary">Начать попытку</button>
         <button type="button" class="btn" id="randomMicro">Случайный вариант</button>
       </form>` : `<div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${w === 'prog2' ? java2Opts() : varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>`}
@@ -214,7 +214,7 @@ function renderGroup(g, sem) {
   </section>` + histTable();
   const picker = document.getElementById('microPick');
   if (picker) {
-    const field = document.getElementById('v-micro2');
+    const field = document.getElementById('v-opd2');
     field.oninput = () => field.setCustomValidity('');
     picker.onsubmit = e => {
       e.preventDefault();
@@ -223,7 +223,7 @@ function renderGroup(g, sem) {
         field.setCustomValidity('Введите номер от 1 до 3 или от 100 до 700.');
         field.reportValidity(); return;
       }
-      startExam('micro2', String(Number(raw)), document.getElementById('tr-micro2').checked);
+      startExam('opd2', String(Number(raw)), document.getElementById('tr-opd2').checked);
     };
     document.getElementById('randomMicro').onclick = () => {
       field.value = randomMicroNumber(); field.setCustomValidity(''); picker.requestSubmit();
@@ -376,7 +376,7 @@ function randomMicroNumber() {
   return String(x<3 ? x+1 : x+97);
 }
 function startExam(course, v, train, guard = false) {
-  if (course === 'micro2' && v === 'r') v = randomMicroNumber();
+  if (['opd2','micro2'].includes(course) && v === 'r') v = randomMicroNumber();
   const begin = () => beginAttempt(course, v, train, guard);
   if (guard && COURSES[course].group === 'prog') verifyVisibility(begin);
   else begin();
@@ -394,6 +394,7 @@ function beginAttempt(course, v, train, guard) {
     exam.label += ' · Экзамен';
     exam.activity = [];
   }
+  if (course === "opd2") exam.numbered = true;
   if (java2) exam.exam15 = true;
   if (java2 && v === 'r') exam.mixed = true;
   if (course === 'prog2' && train) {
@@ -618,14 +619,22 @@ function traceTable(v, mode) { // mode: 'exam' | 'review'
   }).join('');
   return '<div class="scroll"><table class="trace">' + head + body + '</table></div>';
 }
+function adaptedStart(v) {
+  const t=v.source, H=MC.hx;
+  return `<p class="hint">Учебная адаптация. Исходная команда ${esc(t.mnem)} (${t.code}) по адресу ${H(t.ip,3)}. MEM[${H(t.watch,3)}] = ${H(t.value,4)}. Остальные незаданные ячейки равны 0000.</p>
+    ${v.relocated ? '<p>После исходной команды находятся данные. Исходный IP = '+H(t.ip,3)+'. Запустите программу с адреса 740. Для той же операции с тем же операндом указатель скопирован в MEM[73F] = '+H(t.value,4)+', смещение изменено на FE.</p>' : ''}
+    <div class="scroll"><table class="trace"><tr>${BCOMP.COLS.map(c=>'<th>'+c+'</th>').join('')}</tr>
+    <tr>${[H(v.start,3),H(t.cr,4),H(t.ar,3),H(t.dr,4),H(t.sp,3),H(t.br,4),H(t.ac,4),MC.nzvc(t.ps)].map(x=>'<td style="padding:0 10px">'+x+'</td>').join('')}</tr></table></div>`;
+}
 function renderOpd2() {
   const v = getData(), a = exam.answers;
   a.t = a.t || {}; a.shown = a.shown || {};
   main.innerHTML = `<section class="band exam opd2">
   <div class="sheet task">
     <h2>Задание 1</h2>
-    <p>В памяти БЭВМ находятся программа и данные. Программа запускается с адреса, отмеченного знаком «+». Перед запуском AC = 0000, флаги C = 0, V = 0. Заполните таблицу трассировки: значения регистров <b>после выполнения</b> каждой команды.</p>
+    <p>В памяти БЭВМ находятся программа и данные. Программа запускается с адреса, отмеченного знаком «+». ${v.source ? '' : 'Перед запуском AC = 0000, флаги C = 0, V = 0.'} Заполните таблицу трассировки: значения регистров <b>после выполнения</b> каждой команды.</p>
     <p class="hint">IP, AR, SP — три шестнадцатеричные цифры, CR, DR, BR, AC — четыре. NZVC — четыре бита, например <code>1001</code> (можно и в виде <code>N--C</code>).</p>
+    ${v.source ? adaptedStart(v) : ''}
     ${traceTable(v, 'exam')}
   </div>
   <div class="sheet task t2">
@@ -1012,7 +1021,7 @@ function renderResult() {
   } else if (exam.course === 'opd2') {
     const v = getData(), g = gradeOpd2(), a = exam.answers, nShown = Object.keys(a.shown || {}).length;
     html = resultHead(pct(g.total), 'Задание 1: <b>' + pct(g.t1) + '</b> (' + g.ok + ' из ' + g.tot + ' ячеек), задание 2: <b>' + (g.t2 ? 'верно' : 'неверно') + '</b>' + (nShown ? '<br><span class="muted">Строк, открытых кнопкой «Показать»: ' + nShown + ' (они не засчитываются)</span>' : '')) +
-      `<div class="sheet task"><h2>Задание 1</h2><p class="muted">Зелёным — верно; красным — ваше значение зачёркнуто, рядом правильное.</p>${traceTable(v, 'review')}
+      `<div class="sheet task"><h2>Задание 1</h2><p class="muted">Зелёным — верно; красным — ваше значение зачёркнуто, рядом правильное.</p>${v.source ? adaptedStart(v) : ''}${traceTable(v, 'review')}
        <h3>Разбор по командам</h3><ol class="expl">${v.prog.map((p, i) => '<li>' + esc(BCOMP.explain(v, i)) + '</li>').join('')}</ol></div>
        <div class="sheet task"><h2>Задание 2</h2>
        ${typeof a.f === 'string' ? '<p>Ваш ответ: ' + esc(a.f) + '</p>' : ''}

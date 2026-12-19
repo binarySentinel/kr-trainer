@@ -1151,6 +1151,49 @@ function buildVariant(seed) {
   throw new Error('variant');
 }
 
+// Adapt a numbered single instruction into a deterministic two-task exercise.
+// 740–77F is outside the source programs and their operand cells.
+function adapted(n, source) {
+  const t = source, v = buildVariant(0x524B3200 + n);
+  const aA = 0x770, aB = 0x771, aC = 0x772;
+  const mem = Object.fromEntries(t.mem);
+  mem[aA] = t.ac; mem[aB] = t.value; mem[aC] = t.dr;
+  const args = new Map([[v.aA,aA],[v.aB,aB],[v.aC,aC]]);
+  const next = parseInt(t.rows.at(-1).ip,16);
+  const relocated = next in mem;
+  const prog = [];
+  if (!relocated) prog.push({addr:t.ip,mn:t.mnem,word:parseInt(t.code,16),source:true});
+  else {
+    // At 740, signed displacement FE resolves to 73F after fetch.
+    mem[0x73F] = t.value;
+    prog.push({addr:0x740,mn:t.mnem.split(' ')[0]+' (0x73F)',word:(parseInt(t.code,16)&0xFF00)|0xFE,source:true});
+  }
+  let base = relocated ? 0x741 : next;
+  if (v.prog.some((_,i)=>base+i in mem)) {
+    prog.push({addr:base,mn:'JUMP',arg:0x740,word:0xC740});
+    base = 0x740;
+  }
+  const forms = prog.map(()=>null).concat(v.forms);
+  v.prog.forEach((p,i)=>{
+    const arg = args.get(p.arg);
+    prog.push({addr:base+i,mn:p.mn,arg,word:encode(p.mn,arg)});
+  });
+  for (const p of prog) {
+    if (!p.source && p.addr in mem) throw Error('Memory overlap');
+    mem[p.addr]=p.word;
+  }
+  const start = prog[0].addr, memInit = {...mem};
+  const state = {IP:start,CR:t.cr,AR:t.ar,DR:t.dr,SP:t.sp,BR:t.br,AC:t.ac,PS:t.ps,IR:0,mem};
+  const rows = prog.map(p=>{
+    if (p.addr!==state.IP) throw Error('Unexpected IP');
+    state.MP=1;
+    for (let k=0;k<100 && state.MP!==0xC4 && state.MP!==0xDE;k++) MC.step(state);
+    if (![0xC4,0xDE].includes(state.MP)) throw Error('Invalid instruction');
+    return fmtRow({...state,NZVC:MC.nzvc(state.PS)});
+  });
+  return {lin:v.lin,formula:v.formula,options:v.options,prog,forms,start,memInit,rows,aA,aB,aC,A:t.ac,B:t.value,C0:t.dr,final:mem[aC],source:t,relocated};
+}
+
 function term(k, name, first) {
   if (k === 0) return '';
   const s = k < 0 ? '−' : '+', a = Math.abs(k), t = (a === 1 ? '' : a + '·') + name;
@@ -1180,7 +1223,15 @@ function formulaOptions(lin, r) {
 /* ---------- разбор строки ---------- */
 const NAMES = { CLC: 'сброс флага переноса', ROL: 'циклический сдвиг влево через C', CLA: 'очистка аккумулятора', NOT: 'инверсия аккумулятора', INC: 'инкремент', DEC: 'декремент', NEG: 'смена знака (дополнение)', ASL: 'арифметический сдвиг влево', ASR: 'арифметический сдвиг вправо', HLT: 'останов', ADD: 'сложение', SUB: 'вычитание', AND: 'логическое И', OR: 'логическое ИЛИ', LD: 'загрузка', ST: 'сохранение' };
 function explain(v, i) {
-  const p = v.prog[i], r = v.rows[i], addr = hx(v.start + i, 3), prevAC = i === 0 ? '0000' : v.rows[i - 1].AC;
+  const p = v.prog[i], r = v.rows[i], addr = hx(p.addr ?? (v.start + i), 3), prevAC = i === 0 ? hx(v.source?.ac ?? 0,4) : v.rows[i - 1].AC;
+  if (p.source || p.mn === 'JUMP') {
+    const op = p.source ? p.mn : 'JUMP ' + hx(p.arg,3);
+    const why = p.mn === 'JUMP' ? 'Переход в свободный блок программы.' :
+      p.mn.startsWith('BVC') ? 'При V = 0 к IP после выборки прибавляется знаковое смещение.' :
+      p.mn === 'ASR' ? 'Сдвиг AC вправо с сохранением знака.' :
+      'Косвенная адресация: в ячейке ' + hx(v.relocated ? 0x73F : v.source.watch,3) + ' хранится адрес операнда ' + r.AR + '.';
+    return addr + ' · ' + op + ' (' + r.CR + '). ' + why + ' IP = ' + r.IP + ', DR = ' + r.DR + ', AC = ' + r.AC + ', NZVC = ' + r.NZVC + '.';
+  }
   const L = [];
   const mn = p.mn + (p.arg != null ? ' ' + hx(p.arg, 3) : '');
   L.push(addr + ': ' + mn + ' — ' + (NAMES[p.mn] || '') + ', код ' + r.CR + '.');
@@ -1232,11 +1283,11 @@ function checkCell(col, given, exp) {
 function listing(v) {
   const rows = [];
   [v.aA, v.aB, v.aC].forEach((a, k) => rows.push({ addr: hx(a, 3), text: hx(v.memInit[a], 4), data: true, name: 'ABC'[k] }));
-  v.prog.forEach((p, i) => rows.push({ addr: hx(v.start + i, 3), text: (i === 0 ? '+ ' : '') + p.mn + (p.arg != null ? ' ' + hx(p.arg, 3) : ''), code: hx(encode(p.mn, p.arg), 4), data: false, i }));
+  v.prog.forEach((p, i) => rows.push({ addr: hx(p.addr ?? (v.start + i), 3), text: (i === 0 ? '+ ' : '') + p.mn + (p.arg != null ? ' ' + hx(p.arg, 3) : '') + (p.source ? ' [' + hx(p.word,4) + ']' : ''), code: hx(p.word ?? encode(p.mn, p.arg), 4), data: false, i }));
   return rows;
 }
 
-return { step, encode, buildVariant, explain, checkCell, normHex, normFlags, COLS, listing, hx, fmtLin };
+return { adapted, step, encode, buildVariant, explain, checkCell, normHex, normFlags, COLS, listing, hx, fmtLin };
 })();
 if (typeof module !== 'undefined') module.exports = BCOMP;
 
@@ -3145,7 +3196,7 @@ const store = {
 };
 const GROUPS = {
   prog: { title: 'Программирование', about: 'Контрольные работы по Java.', sems: [['prog', 'prog2'], ['prog3']] },
-  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'opd2', 'micro2'], ['opd3', 'opd4']] }
+  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'opd2'], ['opd3', 'opd4']] }
 };
 const QL = c => c === 'prog3' ? KR3 : KR2;
 const isHidden = w => typeof HIDDEN !== 'undefined' && HIDDEN.includes(w);
@@ -3167,15 +3218,15 @@ const COURSES = {
     desc: 'Трассировка микропрограммы БЭВМ. Введите номер варианта или выберите случайный вариант.',
     meta: 'Варианты 1–3 и 100–700 · 60 минут', train: true },
   opd2: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №2', short: 'РК №2', min: CFG.opd2Minutes,
-    desc: 'Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: '2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
+    desc: 'Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: 'Варианты 1–3 и 100–700 · 2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
 };
 let exam = store.get('krt.exam', null);
 if (exam && (isHidden(exam.course) || !COURSES[exam.course])) exam = null;
 let data = null, dataKey = '', timerId = null, shell = null;
 
 function getData() {
-  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15;
-  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? BCOMP.buildVariant(exam.seed) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
+  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15 + ':' + !!exam.numbered;
+  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? (exam.numbered ? BCOMP.adapted(+exam.v,MC.numbered(+exam.v)) : BCOMP.buildVariant(exam.seed)) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
   return data;
 }
 function save() { store.set('krt.exam', exam); }
@@ -3330,9 +3381,9 @@ function renderGroup(g, sem) {
       <details class="guardRules" id="rules-${w}"><summary>Как работает режим экзамена?</summary>
 Как в LMS, мы стараемся заметить попытки списывания. Смена вкладки, потеря фокуса и попытки скопировать или вставить текст попадают в отчёт на этом устройстве.</details>` : ''}
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>
-      ${w === 'micro2' ? `<form class="c-start variantEntry" id="microPick">
-        <label for="v-micro2">Номер варианта</label>
-        <input id="v-micro2" inputmode="numeric" placeholder="Например, 324" required autocomplete="off">
+      ${w === 'opd2' ? `<form class="c-start variantEntry" id="microPick">
+        <label for="v-opd2">Номер варианта</label>
+        <input id="v-opd2" inputmode="numeric" placeholder="Например, 324" required autocomplete="off">
         <button class="btn primary">Начать попытку</button>
         <button type="button" class="btn" id="randomMicro">Случайный вариант</button>
       </form>` : `<div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${w === 'prog2' ? java2Opts() : varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>`}
@@ -3340,7 +3391,7 @@ function renderGroup(g, sem) {
   </section>` + histTable();
   const picker = document.getElementById('microPick');
   if (picker) {
-    const field = document.getElementById('v-micro2');
+    const field = document.getElementById('v-opd2');
     field.oninput = () => field.setCustomValidity('');
     picker.onsubmit = e => {
       e.preventDefault();
@@ -3349,7 +3400,7 @@ function renderGroup(g, sem) {
         field.setCustomValidity('Введите номер от 1 до 3 или от 100 до 700.');
         field.reportValidity(); return;
       }
-      startExam('micro2', String(Number(raw)), document.getElementById('tr-micro2').checked);
+      startExam('opd2', String(Number(raw)), document.getElementById('tr-opd2').checked);
     };
     document.getElementById('randomMicro').onclick = () => {
       field.value = randomMicroNumber(); field.setCustomValidity(''); picker.requestSubmit();
@@ -3502,7 +3553,7 @@ function randomMicroNumber() {
   return String(x<3 ? x+1 : x+97);
 }
 function startExam(course, v, train, guard = false) {
-  if (course === 'micro2' && v === 'r') v = randomMicroNumber();
+  if (['opd2','micro2'].includes(course) && v === 'r') v = randomMicroNumber();
   const begin = () => beginAttempt(course, v, train, guard);
   if (guard && COURSES[course].group === 'prog') verifyVisibility(begin);
   else begin();
@@ -3520,6 +3571,7 @@ function beginAttempt(course, v, train, guard) {
     exam.label += ' · Экзамен';
     exam.activity = [];
   }
+  if (course === "opd2") exam.numbered = true;
   if (java2) exam.exam15 = true;
   if (java2 && v === 'r') exam.mixed = true;
   if (course === 'prog2' && train) {
@@ -3744,14 +3796,22 @@ function traceTable(v, mode) { // mode: 'exam' | 'review'
   }).join('');
   return '<div class="scroll"><table class="trace">' + head + body + '</table></div>';
 }
+function adaptedStart(v) {
+  const t=v.source, H=MC.hx;
+  return `<p class="hint">Учебная адаптация. Исходная команда ${esc(t.mnem)} (${t.code}) по адресу ${H(t.ip,3)}. MEM[${H(t.watch,3)}] = ${H(t.value,4)}. Остальные незаданные ячейки равны 0000.</p>
+    ${v.relocated ? '<p>После исходной команды находятся данные. Исходный IP = '+H(t.ip,3)+'. Запустите программу с адреса 740. Для той же операции с тем же операндом указатель скопирован в MEM[73F] = '+H(t.value,4)+', смещение изменено на FE.</p>' : ''}
+    <div class="scroll"><table class="trace"><tr>${BCOMP.COLS.map(c=>'<th>'+c+'</th>').join('')}</tr>
+    <tr>${[H(v.start,3),H(t.cr,4),H(t.ar,3),H(t.dr,4),H(t.sp,3),H(t.br,4),H(t.ac,4),MC.nzvc(t.ps)].map(x=>'<td style="padding:0 10px">'+x+'</td>').join('')}</tr></table></div>`;
+}
 function renderOpd2() {
   const v = getData(), a = exam.answers;
   a.t = a.t || {}; a.shown = a.shown || {};
   main.innerHTML = `<section class="band exam opd2">
   <div class="sheet task">
     <h2>Задание 1</h2>
-    <p>В памяти БЭВМ находятся программа и данные. Программа запускается с адреса, отмеченного знаком «+». Перед запуском AC = 0000, флаги C = 0, V = 0. Заполните таблицу трассировки: значения регистров <b>после выполнения</b> каждой команды.</p>
+    <p>В памяти БЭВМ находятся программа и данные. Программа запускается с адреса, отмеченного знаком «+». ${v.source ? '' : 'Перед запуском AC = 0000, флаги C = 0, V = 0.'} Заполните таблицу трассировки: значения регистров <b>после выполнения</b> каждой команды.</p>
     <p class="hint">IP, AR, SP — три шестнадцатеричные цифры, CR, DR, BR, AC — четыре. NZVC — четыре бита, например <code>1001</code> (можно и в виде <code>N--C</code>).</p>
+    ${v.source ? adaptedStart(v) : ''}
     ${traceTable(v, 'exam')}
   </div>
   <div class="sheet task t2">
@@ -4138,7 +4198,7 @@ function renderResult() {
   } else if (exam.course === 'opd2') {
     const v = getData(), g = gradeOpd2(), a = exam.answers, nShown = Object.keys(a.shown || {}).length;
     html = resultHead(pct(g.total), 'Задание 1: <b>' + pct(g.t1) + '</b> (' + g.ok + ' из ' + g.tot + ' ячеек), задание 2: <b>' + (g.t2 ? 'верно' : 'неверно') + '</b>' + (nShown ? '<br><span class="muted">Строк, открытых кнопкой «Показать»: ' + nShown + ' (они не засчитываются)</span>' : '')) +
-      `<div class="sheet task"><h2>Задание 1</h2><p class="muted">Зелёным — верно; красным — ваше значение зачёркнуто, рядом правильное.</p>${traceTable(v, 'review')}
+      `<div class="sheet task"><h2>Задание 1</h2><p class="muted">Зелёным — верно; красным — ваше значение зачёркнуто, рядом правильное.</p>${v.source ? adaptedStart(v) : ''}${traceTable(v, 'review')}
        <h3>Разбор по командам</h3><ol class="expl">${v.prog.map((p, i) => '<li>' + esc(BCOMP.explain(v, i)) + '</li>').join('')}</ol></div>
        <div class="sheet task"><h2>Задание 2</h2>
        ${typeof a.f === 'string' ? '<p>Ваш ответ: ' + esc(a.f) + '</p>' : ''}

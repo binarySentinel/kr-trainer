@@ -124,6 +124,49 @@ function buildVariant(seed) {
   throw new Error('variant');
 }
 
+// Adapt a numbered single instruction into a deterministic two-task exercise.
+// 740–77F is outside the source programs and their operand cells.
+function adapted(n, source) {
+  const t = source, v = buildVariant(0x524B3200 + n);
+  const aA = 0x770, aB = 0x771, aC = 0x772;
+  const mem = Object.fromEntries(t.mem);
+  mem[aA] = t.ac; mem[aB] = t.value; mem[aC] = t.dr;
+  const args = new Map([[v.aA,aA],[v.aB,aB],[v.aC,aC]]);
+  const next = parseInt(t.rows.at(-1).ip,16);
+  const relocated = next in mem;
+  const prog = [];
+  if (!relocated) prog.push({addr:t.ip,mn:t.mnem,word:parseInt(t.code,16),source:true});
+  else {
+    // At 740, signed displacement FE resolves to 73F after fetch.
+    mem[0x73F] = t.value;
+    prog.push({addr:0x740,mn:t.mnem.split(' ')[0]+' (0x73F)',word:(parseInt(t.code,16)&0xFF00)|0xFE,source:true});
+  }
+  let base = relocated ? 0x741 : next;
+  if (v.prog.some((_,i)=>base+i in mem)) {
+    prog.push({addr:base,mn:'JUMP',arg:0x740,word:0xC740});
+    base = 0x740;
+  }
+  const forms = prog.map(()=>null).concat(v.forms);
+  v.prog.forEach((p,i)=>{
+    const arg = args.get(p.arg);
+    prog.push({addr:base+i,mn:p.mn,arg,word:encode(p.mn,arg)});
+  });
+  for (const p of prog) {
+    if (!p.source && p.addr in mem) throw Error('Memory overlap');
+    mem[p.addr]=p.word;
+  }
+  const start = prog[0].addr, memInit = {...mem};
+  const state = {IP:start,CR:t.cr,AR:t.ar,DR:t.dr,SP:t.sp,BR:t.br,AC:t.ac,PS:t.ps,IR:0,mem};
+  const rows = prog.map(p=>{
+    if (p.addr!==state.IP) throw Error('Unexpected IP');
+    state.MP=1;
+    for (let k=0;k<100 && state.MP!==0xC4 && state.MP!==0xDE;k++) MC.step(state);
+    if (![0xC4,0xDE].includes(state.MP)) throw Error('Invalid instruction');
+    return fmtRow({...state,NZVC:MC.nzvc(state.PS)});
+  });
+  return {lin:v.lin,formula:v.formula,options:v.options,prog,forms,start,memInit,rows,aA,aB,aC,A:t.ac,B:t.value,C0:t.dr,final:mem[aC],source:t,relocated};
+}
+
 function term(k, name, first) {
   if (k === 0) return '';
   const s = k < 0 ? '−' : '+', a = Math.abs(k), t = (a === 1 ? '' : a + '·') + name;
@@ -153,7 +196,15 @@ function formulaOptions(lin, r) {
 /* ---------- разбор строки ---------- */
 const NAMES = { CLC: 'сброс флага переноса', ROL: 'циклический сдвиг влево через C', CLA: 'очистка аккумулятора', NOT: 'инверсия аккумулятора', INC: 'инкремент', DEC: 'декремент', NEG: 'смена знака (дополнение)', ASL: 'арифметический сдвиг влево', ASR: 'арифметический сдвиг вправо', HLT: 'останов', ADD: 'сложение', SUB: 'вычитание', AND: 'логическое И', OR: 'логическое ИЛИ', LD: 'загрузка', ST: 'сохранение' };
 function explain(v, i) {
-  const p = v.prog[i], r = v.rows[i], addr = hx(v.start + i, 3), prevAC = i === 0 ? '0000' : v.rows[i - 1].AC;
+  const p = v.prog[i], r = v.rows[i], addr = hx(p.addr ?? (v.start + i), 3), prevAC = i === 0 ? hx(v.source?.ac ?? 0,4) : v.rows[i - 1].AC;
+  if (p.source || p.mn === 'JUMP') {
+    const op = p.source ? p.mn : 'JUMP ' + hx(p.arg,3);
+    const why = p.mn === 'JUMP' ? 'Переход в свободный блок программы.' :
+      p.mn.startsWith('BVC') ? 'При V = 0 к IP после выборки прибавляется знаковое смещение.' :
+      p.mn === 'ASR' ? 'Сдвиг AC вправо с сохранением знака.' :
+      'Косвенная адресация: в ячейке ' + hx(v.relocated ? 0x73F : v.source.watch,3) + ' хранится адрес операнда ' + r.AR + '.';
+    return addr + ' · ' + op + ' (' + r.CR + '). ' + why + ' IP = ' + r.IP + ', DR = ' + r.DR + ', AC = ' + r.AC + ', NZVC = ' + r.NZVC + '.';
+  }
   const L = [];
   const mn = p.mn + (p.arg != null ? ' ' + hx(p.arg, 3) : '');
   L.push(addr + ': ' + mn + ' — ' + (NAMES[p.mn] || '') + ', код ' + r.CR + '.');
@@ -205,10 +256,10 @@ function checkCell(col, given, exp) {
 function listing(v) {
   const rows = [];
   [v.aA, v.aB, v.aC].forEach((a, k) => rows.push({ addr: hx(a, 3), text: hx(v.memInit[a], 4), data: true, name: 'ABC'[k] }));
-  v.prog.forEach((p, i) => rows.push({ addr: hx(v.start + i, 3), text: (i === 0 ? '+ ' : '') + p.mn + (p.arg != null ? ' ' + hx(p.arg, 3) : ''), code: hx(encode(p.mn, p.arg), 4), data: false, i }));
+  v.prog.forEach((p, i) => rows.push({ addr: hx(p.addr ?? (v.start + i), 3), text: (i === 0 ? '+ ' : '') + p.mn + (p.arg != null ? ' ' + hx(p.arg, 3) : '') + (p.source ? ' [' + hx(p.word,4) + ']' : ''), code: hx(p.word ?? encode(p.mn, p.arg), 4), data: false, i }));
   return rows;
 }
 
-return { step, encode, buildVariant, explain, checkCell, normHex, normFlags, COLS, listing, hx, fmtLin };
+return { adapted, step, encode, buildVariant, explain, checkCell, normHex, normFlags, COLS, listing, hx, fmtLin };
 })();
 if (typeof module !== 'undefined') module.exports = BCOMP;
