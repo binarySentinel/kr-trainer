@@ -19,7 +19,7 @@ const store = {
 };
 const GROUPS = {
   prog: { title: 'Программирование', about: 'Контрольные работы по Java.', sems: [['prog', 'prog2'], ['prog3']] },
-  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'opd2'], ['opd3', 'opd4']] }
+  opd: { title: 'ОПД', about: 'Основы профессиональной деятельности: рубежные контроли.', sems: [['opd', 'micro2', 'opd2'], ['opd3', 'opd4']] }
 };
 const QL = c => c === 'prog3' ? KR3 : KR2;
 const isHidden = w => typeof HIDDEN !== 'undefined' && HIDDEN.includes(w);
@@ -37,7 +37,10 @@ const COURSES = {
     desc: 'Трассировка микропрограммы: выполнение одной команды БЭВМ по микрокомандам. Для каждой микрокоманды — её адрес, содержимое MR, значения регистров, флаги и адрес следующей микрокоманды.', meta: '1 задание · 60 минут', train: true },
   opd: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №1', short: 'РК №1', min: CFG.opdMinutes,
     desc: 'Задание 1: дерево каталогов, содержимое файлов и права доступа (в терминале).<br>Задание 2: перевод в 16-ю систему, сложение в 16-разрядном дополнительном коде, флаги C и V.', meta: '2 задания · ' + CFG.opdMinutes + ' минут' },
-  opd2: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №2', short: 'РК №2', min: CFG.opd2Minutes,
+  micro2: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №2', short: 'РК №2', min: CFG.opd2Minutes,
+    desc: 'Трассировка микропрограммы БЭВМ. Введите номер из <a href="https://205826.github.io/MicroProgramTracingBasicComputer/" target="_blank" rel="noopener">тренажёра 205826</a> или выберите случайный вариант.',
+    meta: 'Варианты 1–3 и 100–700 · 60 минут', train: true },
+  opd2: { group: 'opd', title: 'ОПД', name: 'Дополнительная практика · трассировка и формула', short: 'Формула', min: CFG.opd2Minutes,
     desc: 'Задание 1: таблица трассировки программы БЭВМ (IP, CR, AR, DR, SP, BR, AC, NZVC после каждой команды).<br>Задание 2: восстановить формулу, которую вычисляет программа.', meta: '2 задания · ' + CFG.opd2Minutes + ' минут', train: true }
 };
 let exam = store.get('krt.exam', null);
@@ -46,7 +49,7 @@ let data = null, dataKey = '', timerId = null, shell = null;
 
 function getData() {
   const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15;
-  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? BCOMP.buildVariant(exam.seed) : exam.course === 'opd4' ? MC.build(exam.seed) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
+  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? BCOMP.buildVariant(exam.seed) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
   return data;
 }
 function save() { store.set('krt.exam', exam); }
@@ -201,9 +204,31 @@ function renderGroup(g, sem) {
       <details class="guardRules" id="rules-${w}"><summary>Как работает режим экзамена?</summary>
 Как в LMS, мы стараемся заметить попытки списывания. Смена вкладки, потеря фокуса и попытки скопировать или вставить текст попадают в отчёт на этом устройстве.</details>` : ''}
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>
-      <div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${w === 'prog2' ? java2Opts() : varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>
+      ${w === 'micro2' ? `<form class="c-start variantEntry" id="microPick">
+        <label for="v-micro2">Номер варианта</label>
+        <input id="v-micro2" inputmode="numeric" placeholder="Например, 324" required autocomplete="off">
+        <button class="btn primary">Начать попытку</button>
+        <button type="button" class="btn" id="randomMicro">Случайный вариант</button>
+      </form>` : `<div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${w === 'prog2' ? java2Opts() : varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>`}
     </div>`; }).join('')}
   </section>` + histTable();
+  const picker = document.getElementById('microPick');
+  if (picker) {
+    const field = document.getElementById('v-micro2');
+    field.oninput = () => field.setCustomValidity('');
+    picker.onsubmit = e => {
+      e.preventDefault();
+      const raw = field.value.trim();
+      if (!/^\d{1,3}$/.test(raw) || !MC.validNumber(Number(raw))) {
+        field.setCustomValidity('Введите номер от 1 до 3 или от 100 до 700.');
+        field.reportValidity(); return;
+      }
+      startExam('micro2', String(Number(raw)), document.getElementById('tr-micro2').checked);
+    };
+    document.getElementById('randomMicro').onclick = () => {
+      field.value = randomMicroNumber(); field.setCustomValidity(''); picker.requestSubmit();
+    };
+  }
   main.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
     const c = b.dataset.start, tr = document.getElementById('tr-' + c);
     startExam(c, document.getElementById('v-' + c).value, tr && tr.checked, document.getElementById('guard-' + c)?.checked);
@@ -346,7 +371,12 @@ function verifyVisibility(ready) {
   };
   panel.showModal();
 }
+function randomMicroNumber() {
+  const x = Math.floor(Math.random()*604);
+  return String(x<3 ? x+1 : x+97);
+}
 function startExam(course, v, train, guard = false) {
+  if (course === 'micro2' && v === 'r') v = randomMicroNumber();
   const begin = () => beginAttempt(course, v, train, guard);
   if (guard && COURSES[course].group === 'prog') verifyVisibility(begin);
   else begin();
@@ -409,7 +439,7 @@ function unanswered() {
   const a = exam.answers;
   if (['prog', 'prog2', 'prog3'].includes(exam.course)) return getData().filter((q, i) => { const x = a[i]; return x == null || x === '' || (Array.isArray(x) && !x.length) || (q.type === 'cats' && Object.values(x).filter(Boolean).length < q.items.length); }).length;
   if (exam.course === 'opd3') return (a.code || '').trim() ? 0 : 1;
-  if (exam.course === 'opd4') { const v = getData(), m = a.m || {}; let n = 0; v.rows.forEach((r, i) => MC.COLS.forEach(c => { if (!m[i + '|' + c]) n++; })); return n; }
+  if (['opd4','micro2'].includes(exam.course)) { const v = getData(), m = a.m || {}; let n = 0; v.rows.forEach((r, i) => MC.COLS.forEach(c => { if (!m[i + '|' + c]) n++; })); return n; }
   if (exam.course === 'opd2') { const v = getData(); let n = a.f == null ? 1 : 0; v.rows.forEach((r, i) => BCOMP.COLS.forEach(c => { const x = (a.t || {})[i + c]; if (x == null || x === '') n++; })); return n; }
   return ['a', 'b', 's', 'C', 'V'].filter(k => a[k] == null || a[k] === '').length;
 }
@@ -442,9 +472,9 @@ function renderProg() {
 }
 function updProgress() {
   const p = document.getElementById('progress'); if (!p) return;
-  const total = ['prog', 'prog2', 'prog3'].includes(exam.course) ? getData().length : exam.course === 'opd2' ? getData().rows.length * 8 + 1 : exam.course === 'opd4' ? getData().rows.length * MC.COLS.length : exam.course === 'opd3' ? 1 : 5, done = total - unanswered();
+  const total = ['prog', 'prog2', 'prog3'].includes(exam.course) ? getData().length : exam.course === 'opd2' ? getData().rows.length * 8 + 1 : ['opd4','micro2'].includes(exam.course) ? getData().rows.length * MC.COLS.length : exam.course === 'opd3' ? 1 : 5, done = total - unanswered();
   if (exam.course === 'opd3') { p.textContent = (exam.answers.code || '').trim() ? 'Код сохранён' : 'Код не написан'; return; }
-  p.textContent = (exam.course === 'opd2' || exam.course === 'opd4' ? 'Заполнено ' : 'Отвечено ') + done + ' из ' + total;
+  p.textContent = (exam.course === 'opd2' || ['opd4','micro2'].includes(exam.course) ? 'Заполнено ' : 'Отвечено ') + done + ' из ' + total;
 }
 
 /* ---------- экзамен: программирование КР2 (по одному вопросу) ---------- */
@@ -641,10 +671,10 @@ function gradeOpd2() {
   return { ok, tot, t1, t2, total: 0.8 * t1 + 0.2 * t2 };
 }
 
-const MCH = { mp: 'МП', mem: '', mr: 'MR', ip: 'IP', cr: 'CR', ar: 'AR', dr: 'DR', sp: 'SP', br: 'BR', ac: 'AC', nzvc: 'NZVC', mp2: 'МП след.' };
+const MCH = { mp: 'MP до', mem: '', mr: 'MR', ip: 'IP', cr: 'CR', ar: 'AR', dr: 'DR', sp: 'SP', br: 'BR', ac: 'AC', nzvc: 'NZVC', mp2: 'MP после' };
 function mcTable(v, mode) {
   const a = exam.answers, m = a.m || {}, shown = a.shown || {}, tr = mode === 'exam' && exam.train;
-  const head = '<tr><th>№</th>' + MC.COLS.map(c => '<th>' + (c === 'mem' ? 'Ячейка ' + MC.hx(v.watch, 3) : MCH[c]) + '</th>').join('') + (tr ? '<th></th><th></th><th></th>' : '') + (mode === 'review' ? '<th>Микрокоманда</th>' : '') + '</tr>';
+  const head = '<tr><th>№</th>' + MC.COLS.map(c => '<th>' + (c === 'mem' ? 'MEM ' + MC.hx(v.watch, 3) : MCH[c]) + '</th>').join('') + (tr ? '<th></th><th></th><th></th>' : '') + (mode === 'review' ? '<th>Микрокоманда</th>' : '') + '</tr>';
   const body = v.rows.map((exp, i) => {
     const cells = MC.COLS.map(c => {
       const val = m[i + '|' + c] || '';
@@ -656,11 +686,10 @@ function mcTable(v, mode) {
     const d = mode === 'review' ? `<td class="mn">${esc((MC.LB[parseInt(exp.mp, 16)] ? MC.LB[parseInt(exp.mp, 16)] + ': ' : '') + exp.desc)}</td>` : '';
     return `<tr class="cmd${shown[i] ? ' shown' : ''}"><td>${i + 1}</td>${cells}${btns}${d}</tr>`;
   }).join('');
-  return '<div class="scroll"><table class="trace mct">' + head + body + '</table></div>';
-}
-function mcStart(v) {
-  const H = MC.hx, cols = [['IP', H(v.ip, 3)], ['CR', H(v.cr, 4)], ['AR', H(v.ar, 3)], ['DR', H(v.dr, 4)], ['SP', H(v.sp, 3)], ['BR', H(v.br, 4)], ['AC', H(v.ac, 4)], ['NZVC', MC.nzvc(v.ps)], ['MR', '0000000000'], ['МП', '01']];
-  return '<div class="scroll"><table class="trace"><tr>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr><tr>' + cols.map(c => '<td style="padding:0 8px">' + c[1] + '</td>').join('') + '</tr></table></div>';
+  const H = MC.hx;
+  const initial = ['—', H(v.value ?? v.ip,4), '0000000000', H(v.ip,3), H(v.cr,4), H(v.ar,3), H(v.dr,4), H(v.sp,3), H(v.br,4), H(v.ac,4), MC.nzvc(v.ps), '01'];
+  return '<div class="scroll microScroll"><table class="trace mct"><thead>' + head + '</thead><tbody><tr class="data"><td>Старт</td>' +
+    initial.map(x=>'<td>'+x+'</td>').join('') + '</tr>' + body + '</tbody></table></div>';
 }
 function mcListing() {
   return '<details class="mclist"><summary>Микропрограмма БЭВМ</summary><div class="scroll"><table class="trace"><tr><th>Адрес</th><th>МК</th><th>Метка</th><th>Действие</th></tr>' +
@@ -671,19 +700,35 @@ function renderOpd4() {
   a.m = a.m || {}; a.shown = a.shown || {};
   main.innerHTML = `<section class="band exam opd2">
   <div class="sheet task">
-    <h2>Задание</h2>
-    <p>По адресу ${MC.hx(v.ip, 3)} находится команда <b>${esc(v.mnem)}</b> (код <code>${v.code}</code>), в ячейке ${MC.hx(v.watch, 3)} записано <code>${MC.hx(v.ip, 4)}</code>. Остальные ячейки памяти содержат 0000. Начальное состояние:</p>
-    ${mcStart(v)}
+    <h2>Трассировка · ${esc(exam.label)}</h2>
+    <p>По адресу ${MC.hx(v.ip, 3)} находится команда <b>${esc(v.mnem)}</b> (код <code>${v.code}</code>), в ячейке ${MC.hx(v.watch, 3)} записано <code>${MC.hx(v.value ?? v.ip, 4)}</code>. Остальные ячейки памяти содержат 0000. Начальное состояние указано в строке «Старт».</p>
+    ${v.special ? '<p class="hint">Вариант 2: в исходном тренажёре путь к ASR отличается от стандартного листинга. После 07 идут 7D, 7E и 89.</p>' : ''}
     <p>Выполните команду по тактам (по одной микрокоманде) до останова. Для каждой микрокоманды укажите: адрес микрокоманды (МП), содержимое ячейки ${MC.hx(v.watch, 3)}, MR и значения регистров <b>после выполнения</b> микрокоманды, адрес следующей микрокоманды.</p>
     <p class="hint">МП — две шестнадцатеричные цифры, MR — десять, IP, AR, SP — три, остальные регистры — четыре. NZVC — четыре бита, например <code>0101</code>. Строк в таблице столько же, сколько микрокоманд будет выполнено.</p>
     ${mcListing()}
+    <div class="c-start"><button class="btn" id="checkMicro">Проверить всё</button><span role="status" id="microScore"></span></div>
     ${mcTable(v, 'exam')}
   </div>
   <div class="endrow"><button class="btn primary" id="finish2">Завершить попытку</button></div>
   </section>`;
+  const score = document.getElementById('microScore');
+  function report() {
+    const g = gradeOpd4();
+    score.textContent = 'Верно: ' + g.ok + ' из ' + g.tot + ' (' + pct(g.total) + ') · Проверок: ' + (a.checks || 0);
+  }
+  if (a.checks) report();
+  document.getElementById('checkMicro').onclick = () => {
+    a.checks = (a.checks || 0) + 1;
+    main.querySelectorAll('input[data-i]').forEach(el => {
+      const {i,c} = el.dataset;
+      const ok = MC.norm(c, el.value) === v.rows[i][c];
+      el.classList.toggle('ok', ok); el.classList.toggle('bad', !ok);
+    });
+    report(); save();
+  };
   main.oninput = main.onchange = e => {
     const el = e.target; if (el.dataset.i == null) return;
-    el.value = el.value.toUpperCase(); a.m[el.dataset.i + '|' + el.dataset.c] = el.value; el.classList.remove('ok', 'bad');
+    score.textContent = ''; el.value = el.value.toUpperCase(); a.m[el.dataset.i + '|' + el.dataset.c] = el.value; el.classList.remove('ok', 'bad');
     save(); updProgress();
   };
   main.onkeydown = e => {
@@ -697,12 +742,18 @@ function renderOpd4() {
     const nx = main.querySelector(`input[data-i="${ni}"][data-c="${MC.COLS[nk]}"]`);
     if (nx) { e.preventDefault(); nx.focus(); nx.select(); }
   };
+  function refreshRows() {
+    const table = main.querySelector('.microScroll');
+    const {scrollTop,scrollLeft} = table;
+    save(); renderOpd4();
+    main.querySelector('.microScroll').scrollTo(scrollLeft,scrollTop);
+  }
   main.onclick = e => {
     const ds = e.target.dataset || {}, c = ds.check ?? ds.show ?? ds.copy;
     if (c == null) return;
     const i = +c, exp = v.rows[i];
-    if (ds.copy != null) { ['mem', 'ip', 'cr', 'ar', 'dr', 'sp', 'br', 'ac', 'nzvc'].forEach(col => { if (!a.m[i + '|' + col]) a.m[i + '|' + col] = a.m[(i - 1) + '|' + col] || ''; }); if (!a.m[i + '|mp']) a.m[i + '|mp'] = a.m[(i - 1) + '|mp2'] || ''; save(); renderOpd4(); updProgress(); return; }
-    if (ds.show != null) { MC.COLS.forEach(col => { a.m[i + '|' + col] = exp[col]; }); a.shown[i] = true; save(); renderOpd4(); updProgress(); return; }
+    if (ds.copy != null) { ['mem', 'ip', 'cr', 'ar', 'dr', 'sp', 'br', 'ac', 'nzvc'].forEach(col => { if (!a.m[i + '|' + col]) a.m[i + '|' + col] = a.m[(i - 1) + '|' + col] || ''; }); if (!a.m[i + '|mp']) a.m[i + '|mp'] = a.m[(i - 1) + '|mp2'] || ''; refreshRows(); return; }
+    if (ds.show != null) { MC.COLS.forEach(col => { a.m[i + '|' + col] = exp[col]; }); a.shown[i] = true; refreshRows(); return; }
     MC.COLS.forEach(col => { const inp = main.querySelector(`input[data-i="${i}"][data-c="${col}"]`); const ok = MC.norm(col, a.m[i + '|' + col]) === exp[col]; inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok); });
   };
   document.getElementById('finish2').onclick = confirmFinish;
@@ -798,7 +849,7 @@ function renderExam() {
   main.onclick = main.onkeydown = null;
   if (exam.finishedAt) return renderResult();
   renderBar();
-  if (exam.course === 'prog' || exam.course === 'prog3' || (exam.course === 'prog2' && !exam.train)) renderProg(); else if (exam.course === 'prog2') renderSlide(); else if (exam.course === 'opd2') renderOpd2(); else if (exam.course === 'opd4') renderOpd4(); else if (exam.course === 'opd3') renderOpd3(); else renderOpd();
+  if (exam.course === 'prog' || exam.course === 'prog3' || (exam.course === 'prog2' && !exam.train)) renderProg(); else if (exam.course === 'prog2') renderSlide(); else if (exam.course === 'opd2') renderOpd2(); else if (['opd4','micro2'].includes(exam.course)) renderOpd4(); else if (exam.course === 'opd3') renderOpd3(); else renderOpd();
   window.scrollTo(0, 0);
 }
 
@@ -827,7 +878,7 @@ function finish(timeout) {
   let score;
   if (exam.course === 'prog') { const g = gradeProg(); score = g.score.toFixed(2) + ' / ' + g.max.toFixed(2); }
   else if (exam.course === 'prog2' || exam.course === 'prog3') { const qs = getData(), tot = qs.reduce((t, q) => t + q.pts, 0); score = qs.reduce((t, q, i) => t + QL(exam.course).grade(q, exam.answers[i]) * q.pts, 0).toFixed(2) + ' / ' + tot.toFixed(2); }
-  else score = pct((exam.course === 'opd2' ? gradeOpd2() : exam.course === 'opd4' ? gradeOpd4() : exam.course === 'opd3' ? gradeOpd3() : gradeOpd()).total);
+  else score = pct((exam.course === 'opd2' ? gradeOpd2() : ['opd4','micro2'].includes(exam.course) ? gradeOpd4() : exam.course === 'opd3' ? gradeOpd3() : gradeOpd()).total);
   const hist = store.get('krt.hist', []); hist.push({ course: exam.course, label: exam.label, score, when: exam.finishedAt, timeout: exam.timeout });
   store.set('krt.hist', hist.slice(-50));
   renderResult();
@@ -886,10 +937,10 @@ function renderResult() {
          <p class="hint">32-битные значения записаны как «старшее слово, младшее слово».${r ? ' Выполнено команд: ' + r.cmds + '.' : ''}</p></div>`; }).join('')}
        <h3>Ваш код</h3><pre class="code">${esc(exam.answers.code || '(пусто)')}</pre>
        <details class="mclist"><summary>Пример решения</summary><pre class="code">${esc(t.solution)}</pre></details></div>`;
-  } else if (exam.course === 'opd4') {
+  } else if (['opd4','micro2'].includes(exam.course)) {
     const v = getData(), g = gradeOpd4(), nShown = Object.keys(exam.answers.shown || {}).length;
     html = resultHead(pct(g.total), 'Верно заполнено ячеек: <b>' + g.ok + '</b> из ' + g.tot + (nShown ? '<br><span class="muted">Строк, открытых кнопкой «Показать»: ' + nShown + ' (они не засчитываются)</span>' : '')) +
-      `<div class="sheet task"><h2>${esc(v.mnem)} (${v.code})</h2><p class="muted">Зелёным — верно; красным — ваше значение зачёркнуто, рядом правильное. В последнем столбце — что делает микрокоманда.</p>${mcStart(v)}${mcTable(v, 'review')}</div>`;
+      `<div class="sheet task"><h2>${esc(v.mnem)} (${v.code})</h2><p class="muted">Зелёным — верно; красным — ваше значение зачёркнуто, рядом правильное. В последнем столбце — что делает микрокоманда.</p>${mcTable(v, 'review')}</div>`;
   } else if (exam.course === 'opd2') {
     const v = getData(), g = gradeOpd2(), a = exam.answers, nShown = Object.keys(a.shown || {}).length;
     html = resultHead(pct(g.total), 'Задание 1: <b>' + pct(g.t1) + '</b> (' + g.ok + ' из ' + g.tot + ' ячеек), задание 2: <b>' + (g.t2 ? 'верно' : 'неверно') + '</b>' + (nShown ? '<br><span class="muted">Строк, открытых кнопкой «Показать»: ' + nShown + ' (они не засчитываются)</span>' : '')) +

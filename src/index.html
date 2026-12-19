@@ -185,6 +185,16 @@ body:has(#examReminder[open]) #app{visibility:hidden}
 .activityReport summary{color:var(--blue);cursor:pointer;margin:6px 0}
 .activityReport ol{max-height:220px;overflow:auto;padding-left:28px;font-size:14px}
 .activityReport time{font-variant-numeric:tabular-nums}
+.variantEntry{max-width:342px;align-items:center}
+.variantEntry label{width:100%;font-weight:600}
+.variantEntry input{width:145px;border:1px solid #abb8cc;border-radius:6px;padding:10px;font:inherit}
+#microScore{align-self:center;font-size:14px}
+.microScroll{max-height:68vh;margin:12px 0}
+.microScroll .mct{margin:0}
+.mct thead th{position:sticky;top:0;z-index:1;white-space:nowrap}
+.mct .data td{background:#e8f1ff;font-weight:600}
+.mct .tc{width:53px}
+.mct .tc.w10{width:105px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
