@@ -622,7 +622,7 @@ function traceTable(v, mode) { // mode: 'exam' | 'review'
     return `<tr class="cmd${shown[i] ? ' shown' : ''}" id="row${i}"><td>${r.addr}</td><td class="mn">${esc(r.text)}</td>${cells}${btns}</tr>`;
   }).join('');
   const tools = mode === 'exam' && exam.train ? `
-    <button id="checkTrace" type="button">Проверить всё</button>
+    <button id="checkTrace" class="btn" type="button">Проверить всё</button>
     <output id="traceStats" aria-live="polite"></output>
     <small>Строки, открытые кнопкой «Показать», не дают баллов.</small>` : '';
   return `<div class="tracePanel"><div class="scroll"><table class="trace" aria-label="Трассировка БЭВМ">${head}${body}</table></div>${tools}</div>`;
@@ -701,14 +701,27 @@ function renderOpd2() {
       }
     };
     main.onclick = e => {
-      const {show, check} = e.target.dataset;
+      // Browser translation can wrap the button label in nested elements.
+      const button = e.target.closest('.tracePanel button');
+      if (!button) return;
+      const {show, check} = button.dataset;
       if (show != null) {
-        for (const col of BCOMP.COLS) a.t[show + col] = v.rows[show][col];
+        const row = button.closest('tr');
+        for (const input of row.querySelectorAll('input.tc')) {
+          const col = input.dataset.c;
+          input.value = a.t[show + col] = v.rows[show][col];
+          input.readOnly = true;
+        }
+        row.classList.add('shown');
+        row.deleteCell(-1);
+        const label = row.cells[row.cells.length - 1];
+        label.colSpan = 2;
+        label.textContent = 'Подсказка';
         a.shown[show] = true;
-        save(); renderOpd2(); return;
+        save(); refresh(); updProgress(); return;
       }
       if (check != null) checked[check] = true;
-      else if (e.target.id === 'checkTrace') v.rows.forEach((_,i)=>checked[i]=true);
+      else if (button.id === 'checkTrace') v.rows.forEach((_,i)=>checked[i]=true);
       else return;
       a.checks = (a.checks || 0) + 1;
       refresh(); save();

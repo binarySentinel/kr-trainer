@@ -196,23 +196,22 @@ body:has(#examReminder[open]) #app{visibility:hidden}
 .mct .tc{width:53px}
 .mct .tc.w10{width:105px}
 /* ОПД РК2 */
-.tracePanel{background:#c9dff3;color:#101916;padding:16px 0;text-align:center;font:15px/1.35 Arial,sans-serif}
-.tracePanel .trace{margin:0 auto;border-collapse:separate;border-spacing:2px;background:transparent;font:15px Arial,sans-serif}
-.tracePanel .trace :is(td,th){border:1px solid #18251f;background:#def9ee;height:28px;padding:0;text-align:center;white-space:nowrap;color:#101916}
-.tracePanel .trace th{background:#a1beab;height:24px;padding:0 3px;font:bold 14px Arial,sans-serif}
-.tracePanel .trace .data td:nth-child(n+3):nth-child(-n+10){background:transparent}
-.tracePanel .trace td.mn{min-width:122px;padding:0 4px}
-.tracePanel .tc{display:block;width:58px;height:26px;min-height:26px;padding:0;color:#101916;font:13px var(--mono)}
+.tracePanel{padding:10px 0;text-align:center;color:var(--ink)}
+.tracePanel .trace{margin:0 auto}
+.tracePanel .trace :is(td,th){height:30px;white-space:nowrap}
+.tracePanel .trace th{padding:3px 6px}
+.tracePanel .trace .data td:nth-child(n+3):nth-child(-n+10){background:#f6f7f9}
+.tracePanel .trace td.mn{min-width:122px;text-align:center;padding:0 4px}
+.tracePanel .tc{display:block;width:58px;height:29px;min-height:29px;padding:0;color:var(--ink)}
 .tracePanel :is([data-c="IP"],[data-c="AR"],[data-c="SP"]){width:43px}
-.tracePanel .mini{display:block;width:100%;padding:0 4px;min-height:26px;font:13px Arial,sans-serif;color:#101916}
-.tracePanel .mini:hover,.tracePanel .tc:hover{background:#f7fffc}
-.tracePanel .tc.ok{background:#a8ebbe}.tracePanel .tc.bad{background:#ffcfcb}
-.tracePanel .shown .tc{background:#fff1c8}
-.tracePanel .trace :is(.cbad,.cok){padding:2px 6px;font:14px var(--mono)}
-.tracePanel .trace .cbad{background:#ffe5df}
-.tracePanel #checkTrace{margin:16px auto 8px;cursor:pointer;background:#def9ee;border:1px solid #18251f;padding:5px 8px;color:#101916}
-.tracePanel #checkTrace:hover{background:white}
-.tracePanel output{display:block;margin:4px}
+.tracePanel .mini{display:block;width:100%;padding:0 7px;min-height:29px;font-weight:500}
+.tracePanel .mini:hover,.tracePanel .tc:hover:not(.bad,.ok){background:#f1f5ff}
+.tracePanel .tc.ok{background:#e8f0ff;color:#254d9b}
+.tracePanel .trace .shown td,.tracePanel .shown .tc{background:#edf3ff;color:#254d9b}
+.tracePanel .shown td:last-child{font:13px Montserrat,Arial,sans-serif}
+.tracePanel #checkTrace{margin:16px auto 8px}
+.tracePanel output{display:block;margin:4px;font-size:14px}
+.tracePanel small{color:#626b79}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
