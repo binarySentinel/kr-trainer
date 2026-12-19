@@ -6,7 +6,8 @@ for (let n=0; n<=701; n++) {
   assert.equal(MC.validNumber(n), (n>=1 && n<=3) || (n>=100 && n<=700));
   if (!MC.validNumber(n)) continue;
   const t = MC.numbered(n), v = BCOMP.adapted(n,t);
-  const d = BCOMP.adapted(n,t,true);
+  const d = BCOMP.adapted(n,t,true,true);
+  assert.deepEqual([d.aA,d.aB,d.aC,d.start],[10,11,12,13]);
   assert(!d.source);
   assert.equal(d.formula,v.formula);
   assert.equal(d.final,v.final);

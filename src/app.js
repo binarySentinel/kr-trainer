@@ -48,8 +48,8 @@ if (exam && (isHidden(exam.course) || !COURSES[exam.course])) exam = null;
 let data = null, dataKey = '', timerId = null, shell = null;
 
 function getData() {
-  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15 + ':' + !!exam.numbered + ':' + !!exam.directOnly;
-  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? (exam.numbered ? BCOMP.adapted(+exam.v,MC.numbered(+exam.v),exam.directOnly) : BCOMP.buildVariant(exam.seed)) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
+  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15 + ':' + !!exam.numbered + ':' + !!exam.directOnly + ':' + !!exam.compact;
+  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? (exam.numbered ? BCOMP.adapted(+exam.v,MC.numbered(+exam.v),exam.directOnly,exam.compact) : BCOMP.buildVariant(exam.seed)) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
   return data;
 }
 function save() { store.set('krt.exam', exam); }
@@ -397,6 +397,7 @@ function beginAttempt(course, v, train, guard) {
   if (course === 'opd2') {
     exam.numbered = true;
     exam.directOnly = true;
+    exam.compact = true;
   }
   if (java2) exam.exam15 = true;
   if (java2 && v === 'r') exam.mixed = true;
@@ -607,20 +608,24 @@ function setupTerm() {
 /* ---------- экзамен: ОПД РК2 ---------- */
 function traceTable(v, mode) { // mode: 'exam' | 'review'
   const a = exam.answers, t = a.t || {}, shown = a.shown || {};
-  const head = '<tr><th>Адрес</th><th>Команда / данные</th>' + BCOMP.COLS.map(c => '<th>' + c + '</th>').join('') + (mode === 'exam' && exam.train ? '<th></th><th></th>' : '') + '</tr>';
+  const head = '<tr><th>Адрес</th><th>Команда/данные</th>' + BCOMP.COLS.map(c => '<th>' + c + '</th>').join('') + (mode === 'exam' && exam.train ? '<th></th><th></th>' : '') + '</tr>';
   const body = BCOMP.listing(v).map(r => {
     if (r.data) return `<tr class="data"><td>${r.addr}</td><td>${r.text}</td>${BCOMP.COLS.map(() => '<td></td>').join('')}${mode === 'exam' && exam.train ? '<td></td><td></td>' : ''}</tr>`;
     const i = r.i, exp = v.rows[i];
     const cells = BCOMP.COLS.map(c => {
       const val = t[i + c] || '';
-      if (mode === 'exam') return `<td><input class="tc" data-r="${i}" data-c="${c}" value="${esc(val)}" maxlength="${c === 'NZVC' ? 4 : 4}" autocomplete="off" spellcheck="false" aria-label="${c}, ${r.addr}"></td>`;
+      if (mode === 'exam') return `<td><input class="tc" ${shown[i] ? 'readonly' : ''} data-r="${i}" data-c="${c}" value="${esc(val)}" maxlength="4" autocomplete="off" spellcheck="false" aria-label="${c}, ${r.addr}"></td>`;
       const ok = !shown[i] && BCOMP.checkCell(c, val, exp[c]);
       return ok ? `<td class="cok">${esc(exp[c])}</td>` : `<td class="cbad"><s>${esc(val || '—')}</s><b>${esc(exp[c])}</b></td>`;
     }).join('');
-    const btns = mode === 'exam' && exam.train ? `<td><button class="mini" data-check="${i}">Проверить</button></td><td><button class="mini" data-show="${i}">Показать</button></td>` : '';
+    const btns = mode === 'exam' && exam.train ? shown[i] ? '<td colspan="2">Подсказка</td>' : `<td><button class="mini" data-check="${i}">Проверить</button></td><td><button class="mini" data-show="${i}">Показать</button></td>` : '';
     return `<tr class="cmd${shown[i] ? ' shown' : ''}" id="row${i}"><td>${r.addr}</td><td class="mn">${esc(r.text)}</td>${cells}${btns}</tr>`;
   }).join('');
-  return '<div class="scroll"><table class="trace">' + head + body + '</table></div>';
+  const tools = mode === 'exam' && exam.train ? `
+    <button id="checkTrace" type="button">Проверить всё</button>
+    <output id="traceStats" aria-live="polite"></output>
+    <small>Строки, открытые кнопкой «Показать», не дают баллов.</small>` : '';
+  return `<div class="tracePanel"><div class="scroll"><table class="trace" aria-label="Трассировка БЭВМ">${head}${body}</table></div>${tools}</div>`;
 }
 function adaptedStart(v) {
   const t=v.source, H=MC.hx;
@@ -671,13 +676,44 @@ function renderOpd2() {
     const nx = main.querySelector(`input[data-r="${ni}"][data-c="${BCOMP.COLS[nk]}"]`);
     if (nx) { e.preventDefault(); nx.focus(); nx.select(); }
   };
-  main.onclick = e => {
-    const c = e.target.dataset && (e.target.dataset.check ?? e.target.dataset.show);
-    if (c == null) return;
-    const i = +c, exp = v.rows[i];
-    if (e.target.dataset.show != null) { BCOMP.COLS.forEach(col => { a.t[i + col] = exp[col]; }); a.shown[i] = true; save(); renderOpd2(); updProgress(); return; }
-    BCOMP.COLS.forEach(col => { const inp = main.querySelector(`input[data-r="${i}"][data-c="${col}"]`); const ok = BCOMP.checkCell(col, a.t[i + col], exp[col]); inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok); });
-  };
+  const stats = main.querySelector('#traceStats');
+  if (stats) {
+    const checked = a.checked || (a.checked = {});
+    const refresh = () => {
+      let correct = 0, total = 0;
+      for (const input of main.querySelectorAll('input.tc')) {
+        const {r,c} = input.dataset;
+        const active = checked[r] && !a.shown[r];
+        const ok = active && BCOMP.checkCell(c, input.value, v.rows[r][c]);
+        input.classList.toggle('ok', !!ok);
+        input.classList.toggle('bad', !!active && !ok);
+        if (active) total++;
+        if (ok) correct++;
+      }
+      stats.textContent = 'Верно ячеек: ' + correct + ' / ' + total + ' (' + (total ? 100*correct/total : 0).toFixed(2) + '%) · Проверок: ' + (a.checks || 0);
+    };
+    refresh();
+    const edit = main.oninput;
+    main.oninput = main.onchange = e => {
+      edit(e);
+      if (e.target.dataset.r != null && checked[e.target.dataset.r]) {
+        delete checked[e.target.dataset.r]; refresh(); save();
+      }
+    };
+    main.onclick = e => {
+      const {show, check} = e.target.dataset;
+      if (show != null) {
+        for (const col of BCOMP.COLS) a.t[show + col] = v.rows[show][col];
+        a.shown[show] = true;
+        save(); renderOpd2(); return;
+      }
+      if (check != null) checked[check] = true;
+      else if (e.target.id === 'checkTrace') v.rows.forEach((_,i)=>checked[i]=true);
+      else return;
+      a.checks = (a.checks || 0) + 1;
+      refresh(); save();
+    };
+  } else main.onclick = null;
   document.getElementById('finish2').onclick = confirmFinish;
   updProgress();
 }

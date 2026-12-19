@@ -126,9 +126,9 @@ function buildVariant(seed) {
 
 // Adapt a numbered single instruction into a deterministic two-task exercise.
 // 740–77F is outside the source programs and their operand cells.
-function adapted(n, source, directOnly = false) {
+function adapted(n, source, directOnly = false, compact = false) {
   const t = source, v = buildVariant(0x524B3200 + n);
-  const aA = 0x770, aB = 0x771, aC = 0x772;
+  const aA = compact ? 0x00A : 0x770, aB = aA + 1, aC = aA + 2;
   const mem = directOnly ? {} : Object.fromEntries(t.mem);
   mem[aA] = t.ac; mem[aB] = t.value; mem[aC] = t.dr;
   const args = new Map([[v.aA,aA],[v.aB,aB],[v.aC,aC]]);

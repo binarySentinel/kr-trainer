@@ -195,6 +195,24 @@ body:has(#examReminder[open]) #app{visibility:hidden}
 .mct .data td{background:#e8f1ff;font-weight:600}
 .mct .tc{width:53px}
 .mct .tc.w10{width:105px}
+/* ОПД РК2 */
+.tracePanel{background:#c9dff3;color:#101916;padding:16px 0;text-align:center;font:15px/1.35 Arial,sans-serif}
+.tracePanel .trace{margin:0 auto;border-collapse:separate;border-spacing:2px;background:transparent;font:15px Arial,sans-serif}
+.tracePanel .trace :is(td,th){border:1px solid #18251f;background:#def9ee;height:28px;padding:0;text-align:center;white-space:nowrap;color:#101916}
+.tracePanel .trace th{background:#a1beab;height:24px;padding:0 3px;font:bold 14px Arial,sans-serif}
+.tracePanel .trace .data td:nth-child(n+3):nth-child(-n+10){background:transparent}
+.tracePanel .trace td.mn{min-width:122px;padding:0 4px}
+.tracePanel .tc{display:block;width:58px;height:26px;min-height:26px;padding:0;color:#101916;font:13px var(--mono)}
+.tracePanel :is([data-c="IP"],[data-c="AR"],[data-c="SP"]){width:43px}
+.tracePanel .mini{display:block;width:100%;padding:0 4px;min-height:26px;font:13px Arial,sans-serif;color:#101916}
+.tracePanel .mini:hover,.tracePanel .tc:hover{background:#f7fffc}
+.tracePanel .tc.ok{background:#a8ebbe}.tracePanel .tc.bad{background:#ffcfcb}
+.tracePanel .shown .tc{background:#fff1c8}
+.tracePanel .trace :is(.cbad,.cok){padding:2px 6px;font:14px var(--mono)}
+.tracePanel .trace .cbad{background:#ffe5df}
+.tracePanel #checkTrace{margin:16px auto 8px;cursor:pointer;background:#def9ee;border:1px solid #18251f;padding:5px 8px;color:#101916}
+.tracePanel #checkTrace:hover{background:white}
+.tracePanel output{display:block;margin:4px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
@@ -1153,9 +1171,9 @@ function buildVariant(seed) {
 
 // Adapt a numbered single instruction into a deterministic two-task exercise.
 // 740–77F is outside the source programs and their operand cells.
-function adapted(n, source, directOnly = false) {
+function adapted(n, source, directOnly = false, compact = false) {
   const t = source, v = buildVariant(0x524B3200 + n);
-  const aA = 0x770, aB = 0x771, aC = 0x772;
+  const aA = compact ? 0x00A : 0x770, aB = aA + 1, aC = aA + 2;
   const mem = directOnly ? {} : Object.fromEntries(t.mem);
   mem[aA] = t.ac; mem[aB] = t.value; mem[aC] = t.dr;
   const args = new Map([[v.aA,aA],[v.aB,aB],[v.aC,aC]]);
@@ -3229,8 +3247,8 @@ if (exam && (isHidden(exam.course) || !COURSES[exam.course])) exam = null;
 let data = null, dataKey = '', timerId = null, shell = null;
 
 function getData() {
-  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15 + ':' + !!exam.numbered + ':' + !!exam.directOnly;
-  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? (exam.numbered ? BCOMP.adapted(+exam.v,MC.numbered(+exam.v),exam.directOnly) : BCOMP.buildVariant(exam.seed)) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
+  const key = exam.course + ':' + exam.seed + ':' + !!exam.priority + ':' + !!exam.mixed + ':' + !!exam.exam15 + ':' + !!exam.numbered + ':' + !!exam.directOnly + ':' + !!exam.compact;
+  if (key !== dataKey) { data = exam.course === 'prog' ? GEN.buildProg(exam.seed) : exam.course === 'prog2' ? (exam.exam15 ? KR2.exam15(exam.seed, exam.mixed) : exam.priority ? KR2.priorityQuestions(exam.seed) : exam.mixed ? KR2.mixed(exam.seed) : KR2.build(exam.seed)) : exam.course === 'prog3' ? KR3.build(exam.seed) : exam.course === 'opd2' ? (exam.numbered ? BCOMP.adapted(+exam.v,MC.numbered(+exam.v),exam.directOnly,exam.compact) : BCOMP.buildVariant(exam.seed)) : ['opd4','micro2'].includes(exam.course) ? (exam.course === 'micro2' ? MC.numbered(+exam.v) : MC.build(exam.seed)) : exam.course === 'opd3' ? RK3.build(exam.seed) : GEN.buildOpd(exam.seed); dataKey = key; }
   return data;
 }
 function save() { store.set('krt.exam', exam); }
@@ -3578,6 +3596,7 @@ function beginAttempt(course, v, train, guard) {
   if (course === 'opd2') {
     exam.numbered = true;
     exam.directOnly = true;
+    exam.compact = true;
   }
   if (java2) exam.exam15 = true;
   if (java2 && v === 'r') exam.mixed = true;
@@ -3788,20 +3807,24 @@ function setupTerm() {
 /* ---------- экзамен: ОПД РК2 ---------- */
 function traceTable(v, mode) { // mode: 'exam' | 'review'
   const a = exam.answers, t = a.t || {}, shown = a.shown || {};
-  const head = '<tr><th>Адрес</th><th>Команда / данные</th>' + BCOMP.COLS.map(c => '<th>' + c + '</th>').join('') + (mode === 'exam' && exam.train ? '<th></th><th></th>' : '') + '</tr>';
+  const head = '<tr><th>Адрес</th><th>Команда/данные</th>' + BCOMP.COLS.map(c => '<th>' + c + '</th>').join('') + (mode === 'exam' && exam.train ? '<th></th><th></th>' : '') + '</tr>';
   const body = BCOMP.listing(v).map(r => {
     if (r.data) return `<tr class="data"><td>${r.addr}</td><td>${r.text}</td>${BCOMP.COLS.map(() => '<td></td>').join('')}${mode === 'exam' && exam.train ? '<td></td><td></td>' : ''}</tr>`;
     const i = r.i, exp = v.rows[i];
     const cells = BCOMP.COLS.map(c => {
       const val = t[i + c] || '';
-      if (mode === 'exam') return `<td><input class="tc" data-r="${i}" data-c="${c}" value="${esc(val)}" maxlength="${c === 'NZVC' ? 4 : 4}" autocomplete="off" spellcheck="false" aria-label="${c}, ${r.addr}"></td>`;
+      if (mode === 'exam') return `<td><input class="tc" ${shown[i] ? 'readonly' : ''} data-r="${i}" data-c="${c}" value="${esc(val)}" maxlength="4" autocomplete="off" spellcheck="false" aria-label="${c}, ${r.addr}"></td>`;
       const ok = !shown[i] && BCOMP.checkCell(c, val, exp[c]);
       return ok ? `<td class="cok">${esc(exp[c])}</td>` : `<td class="cbad"><s>${esc(val || '—')}</s><b>${esc(exp[c])}</b></td>`;
     }).join('');
-    const btns = mode === 'exam' && exam.train ? `<td><button class="mini" data-check="${i}">Проверить</button></td><td><button class="mini" data-show="${i}">Показать</button></td>` : '';
+    const btns = mode === 'exam' && exam.train ? shown[i] ? '<td colspan="2">Подсказка</td>' : `<td><button class="mini" data-check="${i}">Проверить</button></td><td><button class="mini" data-show="${i}">Показать</button></td>` : '';
     return `<tr class="cmd${shown[i] ? ' shown' : ''}" id="row${i}"><td>${r.addr}</td><td class="mn">${esc(r.text)}</td>${cells}${btns}</tr>`;
   }).join('');
-  return '<div class="scroll"><table class="trace">' + head + body + '</table></div>';
+  const tools = mode === 'exam' && exam.train ? `
+    <button id="checkTrace" type="button">Проверить всё</button>
+    <output id="traceStats" aria-live="polite"></output>
+    <small>Строки, открытые кнопкой «Показать», не дают баллов.</small>` : '';
+  return `<div class="tracePanel"><div class="scroll"><table class="trace" aria-label="Трассировка БЭВМ">${head}${body}</table></div>${tools}</div>`;
 }
 function adaptedStart(v) {
   const t=v.source, H=MC.hx;
@@ -3852,13 +3875,44 @@ function renderOpd2() {
     const nx = main.querySelector(`input[data-r="${ni}"][data-c="${BCOMP.COLS[nk]}"]`);
     if (nx) { e.preventDefault(); nx.focus(); nx.select(); }
   };
-  main.onclick = e => {
-    const c = e.target.dataset && (e.target.dataset.check ?? e.target.dataset.show);
-    if (c == null) return;
-    const i = +c, exp = v.rows[i];
-    if (e.target.dataset.show != null) { BCOMP.COLS.forEach(col => { a.t[i + col] = exp[col]; }); a.shown[i] = true; save(); renderOpd2(); updProgress(); return; }
-    BCOMP.COLS.forEach(col => { const inp = main.querySelector(`input[data-r="${i}"][data-c="${col}"]`); const ok = BCOMP.checkCell(col, a.t[i + col], exp[col]); inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok); });
-  };
+  const stats = main.querySelector('#traceStats');
+  if (stats) {
+    const checked = a.checked || (a.checked = {});
+    const refresh = () => {
+      let correct = 0, total = 0;
+      for (const input of main.querySelectorAll('input.tc')) {
+        const {r,c} = input.dataset;
+        const active = checked[r] && !a.shown[r];
+        const ok = active && BCOMP.checkCell(c, input.value, v.rows[r][c]);
+        input.classList.toggle('ok', !!ok);
+        input.classList.toggle('bad', !!active && !ok);
+        if (active) total++;
+        if (ok) correct++;
+      }
+      stats.textContent = 'Верно ячеек: ' + correct + ' / ' + total + ' (' + (total ? 100*correct/total : 0).toFixed(2) + '%) · Проверок: ' + (a.checks || 0);
+    };
+    refresh();
+    const edit = main.oninput;
+    main.oninput = main.onchange = e => {
+      edit(e);
+      if (e.target.dataset.r != null && checked[e.target.dataset.r]) {
+        delete checked[e.target.dataset.r]; refresh(); save();
+      }
+    };
+    main.onclick = e => {
+      const {show, check} = e.target.dataset;
+      if (show != null) {
+        for (const col of BCOMP.COLS) a.t[show + col] = v.rows[show][col];
+        a.shown[show] = true;
+        save(); renderOpd2(); return;
+      }
+      if (check != null) checked[check] = true;
+      else if (e.target.id === 'checkTrace') v.rows.forEach((_,i)=>checked[i]=true);
+      else return;
+      a.checks = (a.checks || 0) + 1;
+      refresh(); save();
+    };
+  } else main.onclick = null;
   document.getElementById('finish2').onclick = confirmFinish;
   updProgress();
 }
