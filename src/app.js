@@ -287,7 +287,56 @@ for (const event of ['copy', 'cut', 'paste', 'dragstart', 'drop', 'beforeinput']
   }, true);
 }
 
+// Confirm a real hide/show cycle before exposing a guarded attempt.
+function verifyVisibility(ready) {
+  const panel = document.createElement('dialog');
+  panel.id = 'visibilityCheck';
+  panel.setAttribute('aria-labelledby', 'checkTitle');
+  panel.innerHTML = `<strong id="checkTitle">Проверка режима экзамена</strong>
+    <p>Переключитесь на другую вкладку в этом окне и вернитесь сюда.</p>
+    <p role="status">Ждём смены вкладки… Таймер ещё не запущен.</p>
+    <p class="muted">Если проверка не проходит, отключите расширения вроде Always Active Window и обновите страницу.</p>
+    <button class="btn primary" disabled>Начать контрольную</button>
+    <button class="btn">Отмена</button>`;
+  document.body.append(panel);
+  const [begin, cancel] = panel.querySelectorAll('button');
+  const status = panel.querySelector('[role=status]');
+  let hidden = false;
+  function changed(e) {
+    if (!e.isTrusted) return;
+    if (document.hidden && document.visibilityState === 'hidden') {
+      hidden = true;
+      begin.disabled = true;
+    } else if (hidden && !document.hidden && document.visibilityState === 'visible') {
+      hidden = false;
+      status.textContent = 'Проверка пройдена. Можно начинать!';
+      begin.disabled = false;
+      begin.focus();
+    }
+  }
+  function cleanup() {
+    document.removeEventListener('visibilitychange', changed, true);
+    window.removeEventListener('hashchange', cleanup);
+    panel.close();
+    panel.remove();
+  }
+  document.addEventListener('visibilitychange', changed, true);
+  window.addEventListener('hashchange', cleanup);
+  cancel.onclick = cleanup;
+  panel.oncancel = cleanup;
+  begin.onclick = () => {
+    if (begin.disabled || document.hidden || !document.hasFocus()) return;
+    cleanup();
+    ready();
+  };
+  panel.showModal();
+}
 function startExam(course, v, train, guard = false) {
+  const begin = () => beginAttempt(course, v, train, guard);
+  if (guard && COURSES[course].group === 'prog') verifyVisibility(begin);
+  else begin();
+}
+function beginAttempt(course, v, train, guard) {
   // The original Java 2 seeds now appear at positions 11–30.
   const java2 = course === 'prog2';
   const fixed = java2 && v === 'r' ? 'reported-r'+(Math.random()*4294967296>>>0)

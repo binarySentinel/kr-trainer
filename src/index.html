@@ -176,9 +176,10 @@ table.mem td{padding:3px 4px;color:#9aa1a9}table.mem td.nz{color:#1d3f99;backgro
 .guardRules{font-size:14px;max-width:60ch;line-height:1.55}
 .guardRules summary{color:var(--blue);cursor:pointer}
 .guardTag{display:inline-block;background:#fff0cf;color:#734408;padding:3px 8px;border-radius:8px;font-size:13px}
-#examReminder{color:#263651;border:0;border-radius:16px;padding:24px;width:min(410px,90vw);line-height:1.5}
-#examReminder strong{font-size:22px}
-#examReminder::backdrop{background:rgba(13,25,48,.58)}
+#visibilityCheck button:disabled{opacity:.5;cursor:default}
+#visibilityCheck,#examReminder{color:#263651;border:0;border-radius:16px;padding:24px;width:min(410px,90vw);line-height:1.5}
+#visibilityCheck strong,#examReminder strong{font-size:22px}
+#visibilityCheck::backdrop,#examReminder::backdrop{background:rgba(13,25,48,.58)}
 body:has(#examReminder[open]) #app{visibility:hidden}
 .activityReport{border-left:3px solid var(--blue);padding:8px 14px;margin:12px 0}
 .activityReport summary{color:var(--blue);cursor:pointer;margin:6px 0}
