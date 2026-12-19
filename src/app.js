@@ -28,7 +28,7 @@ const COURSES = {
   prog: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №1', short: 'КР №1', min: CFG.progMinutes,
     desc: 'Основы Java: ветвления, циклы, switch, строки, массивы, методы.', meta: '20 вопросов · ' + CFG.progMinutes + ' минут · максимум 1.00 балла' },
   prog2: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №2', short: 'КР №2', min: 30,
-    desc: 'ООП в Java: принципы SOLID, переопределение и перегрузка методов, полиморфизм, вложенные классы, порядок инициализации, исключения, enum, record, интерфейсы.', meta: '15 вопросов · 30 минут · Рекомендуем начать с вариантов 1–3.' },
+    desc: 'ООП в Java: принципы SOLID, переопределение и перегрузка методов, полиморфизм, вложенные классы, порядок инициализации, исключения, enum, record, интерфейсы.', meta: '15 вопросов · 30 минут · Рекомендуем начать с вариантов 1–10.' },
   prog3: { group: 'prog', title: 'Программирование', name: 'Контрольная работа №3', short: 'КР №3', min: 20,
     desc: 'Потоки ввода-вывода java.io, коллекции, функциональные интерфейсы и лямбды, JavaFX, локализация (ResourceBundle), состояния потоков, сетевые классы, Stream API, паттерны проектирования.', meta: '10 вопросов · 20 минут · максимум 20 баллов' },
   opd3: { group: 'opd', title: 'ОПД', name: 'Рубежный контроль №3', short: 'РК №3', min: 90,
@@ -65,7 +65,7 @@ function ask(html, buttons) {
 }
 
 /* ---------- главная ---------- */
-const java2Opts = () => Array.from({length: 23}, (_, i) =>
+const java2Opts = () => Array.from({length: 30}, (_, i) =>
   '<option value="' + (i+1) + '">Вариант ' + (i+1) + '</option>').join('') +
   '<option value="r">Случайный вариант</option>';
 const varOpts = () => '<option value="r">Случайный вариант</option>' + Array.from({ length: 20 }, (_, i) => '<option value="' + (i + 1) + '">Вариант ' + (i + 1) + '</option>').join('');
@@ -197,25 +197,99 @@ function renderGroup(g, sem) {
     ${works.length ? '' : '<p class="muted">Скоро.</p>'}
     ${works.map(w => { const C = COURSES[w]; return `<div class="course">
       <div class="c-info"><h2>${esc(C.name)}</h2><p>${C.desc}</p><p class="meta">${esc(C.meta)}</p>
+      ${g === 'prog' ? `<label class="chk"><input type="checkbox" id="guard-${w}" aria-describedby="rules-${w}"> Режим экзамена</label>
+      <details class="guardRules" id="rules-${w}"><summary>Как работает режим экзамена?</summary>
+      Полный экран, если доступен. При смене вкладки, потере фокуса или выходе из полного экрана появится напоминание. Копирование и вставка отключены. Счётчик хранится в браузере и не влияет на оценку. Сайт не видит другие окна, расширения или использование ИИ.</details>` : ''}
       ${C.train ? `<label class="chk"><input type="checkbox" id="tr-${w}"> ${C.trainText || 'Режим обучения: проверка и подсказка по каждой строке во время решения'}</label>` : ''}</div>
       <div class="c-start"><label class="sr" for="v-${w}">Вариант</label><select id="v-${w}">${w === 'prog2' ? java2Opts() : varOpts()}</select><button class="btn primary" data-start="${w}">Начать попытку</button></div>
     </div>`; }).join('')}
   </section>` + histTable();
   main.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
     const c = b.dataset.start, tr = document.getElementById('tr-' + c);
-    startExam(c, document.getElementById('v-' + c).value, tr && tr.checked);
+    startExam(c, document.getElementById('v-' + c).value, tr && tr.checked, document.getElementById('guard-' + c)?.checked);
   });
   bindHist(() => renderGroup(g, sem));
   window.scrollTo(0, 0);
 }
 function goHome() { exam = null; store.del('krt.exam'); renderHome(); }
 
-function startExam(course, v, train) {
-  // The original Java 2 seeds now appear at positions 4–23.
+// Local reminders only. Preserve the running clock and never change grades.
+const reminder = document.createElement('dialog');
+reminder.id = 'examReminder';
+reminder.setAttribute('aria-labelledby', 'reminderTitle');
+reminder.innerHTML = `<strong id="reminderTitle">👀 Куда это мы?</strong>
+  <p id="reason"></p><p>Если потянуло за подсказкой, дайте своей памяти ещё один шанс. На экзамене будьте внимательнее!</p>
+  <p class="muted">Таймер идёт. Баллы не снимаются.</p>
+  <button class="btn primary">Вернуться к заданиям</button>`;
+document.body.append(reminder);
+let away = false, focusDelay, ownsScreen = false;
+function guarded() {
+  return exam && exam.guard && !exam.finishedAt && Date.now() < exam.startedAt + exam.dur;
+}
+function enterScreen() {
+  if (guarded() && document.fullscreenEnabled && !document.fullscreenElement) {
+    document.documentElement.requestFullscreen().then(() => {
+      ownsScreen = true;
+      if (!guarded()) stopGuard();
+    }).catch(() => {}); // Focus reminders still work without fullscreen.
+  }
+}
+function stopGuard() {
+  clearTimeout(focusDelay);
+  away = false;
+  reminder.close();
+  if (ownsScreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  ownsScreen = false;
+}
+reminder.querySelector('button').onclick = () => { reminder.close(); enterScreen(); };
+function warn(reason) {
+  if (!guarded() || reminder.open) return;
+  exam.warnings++;
+  save();
+  const badge = document.getElementById('warningCount');
+  if (badge) badge.textContent = exam.warnings;
+  reminder.querySelector('#reason').textContent = reason;
+  reminder.showModal();
+}
+function checkFocus() {
+  clearTimeout(focusDelay);
+  if (!guarded()) return;
+  if (document.hidden || !document.hasFocus()) {
+    if (!away) {
+      away = true;
+      warn(document.hidden ? 'Вкладка с контрольной была скрыта.' : 'Окно с контрольной потеряло фокус.');
+    }
+  } else away = false;
+}
+window.addEventListener('blur', () => { clearTimeout(focusDelay); focusDelay = setTimeout(checkFocus, 350); });
+window.addEventListener('focus', checkFocus);
+document.addEventListener('visibilitychange', checkFocus);
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement || !ownsScreen) return;
+  ownsScreen = false;
+  if (!away) warn('Вы вышли из полноэкранного режима.');
+});
+for (const event of ['copy', 'cut', 'paste']) {
+  main.addEventListener(event, e => {
+    if (!guarded()) return;
+    e.preventDefault();
+    warn('В режиме экзамена копирование, вырезание и вставка отключены.');
+  });
+}
+
+function startExam(course, v, train, guard = false) {
+  // The original Java 2 seeds now appear at positions 11–30.
   const java2 = course === 'prog2';
-  const fixed = java2 ? KR2.studentIds[Number(v) - 1] : null;
-  const seed = fixed || (v === 'r' ? (Math.floor(Math.random() * 4294967296) >>> 0) : GEN.hash(course + '-v' + (java2 ? Number(v) - 3 : v)));
-  exam = { course, v, seed, train: !!train, label: (v === 'r' ? 'Случайный вариант ' + seed.toString(36).toUpperCase() : 'Вариант ' + v) + (train ? (course === 'prog2' ? ' (слайды)' : ' (обучение)') : ''), startedAt: Date.now(), dur: COURSES[course].min * 60000, answers: {}, term: [], sh: course === 'opd' ? SHELL.newState() : null };
+  const fixed = java2 && v === 'r' ? 'reported-r'+(Math.random()*4294967296>>>0)
+    : java2 && Number(v)<=10 ? 'reported-'+(Number(v)-1) : null;
+  const seed = fixed || (v === 'r' ? (Math.floor(Math.random() * 4294967296) >>> 0) : GEN.hash(course + '-v' + (java2 ? Number(v) - 10 : v)));
+  exam = { course, v, seed, train: !!train, label: (v === 'r' ? 'Случайный вариант ' + (java2 ? Number(seed.slice(10)) : seed).toString(36).toUpperCase() : 'Вариант ' + v) + (train ? (course === 'prog2' ? ' (слайды)' : ' (обучение)') : ''), startedAt: Date.now(), dur: COURSES[course].min * 60000, answers: {}, term: [], sh: course === 'opd' ? SHELL.newState() : null };
+  if (guard && COURSES[course].group === 'prog') {
+    exam.guard = true;
+    exam.warnings = 0;
+    exam.label += ' · Экзамен';
+    enterScreen();
+  }
   if (java2) exam.exam15 = true;
   if (java2 && v === 'r') exam.mixed = true;
   if (course === 'prog2' && train) {
@@ -246,11 +320,11 @@ function tick() {
 function renderBar() {
   bar.hidden = false; document.body.className = 'in-exam mode-' + exam.course;
   bar.innerHTML = `<div class="bar-in"><div class="bar-title">${esc(COURSES[exam.course].title)}. ${esc(COURSES[exam.course].name)}<span class="muted">${esc(exam.label)}</span></div>
-    <div class="bar-time">${slideMode() ? 'На вопрос' : 'Осталось'} <b class="timer" id="timer">--:--</b></div>
+    <div class="bar-time">${slideMode() ? 'На вопрос' : 'Осталось'} <b class="timer" id="timer">--:--</b>${exam.guard ? ' <small class="guardTag">Экзамен · 👀 <b id="warningCount">' + exam.warnings + '</b></small>' : ''}</div>
     <div class="bar-prog" id="progress"></div>
     <button class="btn finish" id="finishBtn">Завершить</button><button class="link" id="quitBtn">Прервать попытку</button></div>`;
   document.getElementById('finishBtn').onclick = confirmFinish;
-  document.getElementById('quitBtn').onclick = () => ask('<p>Прервать попытку? Ответы не сохранятся и в историю не попадут.</p>', [{ label: 'Прервать', cls: 'danger', fn: () => { const g = COURSES[exam.course].group + (semWorks(COURSES[exam.course].group)[1].includes(exam.course) ? '-2' : ''); exam = null; store.del('krt.exam'); location.hash = g; renderHome(); } }, { label: 'Продолжить' }]);
+  document.getElementById('quitBtn').onclick = () => ask('<p>Прервать попытку? Ответы не сохранятся и в историю не попадут.</p>', [{ label: 'Прервать', cls: 'danger', fn: () => { stopGuard(); const g = COURSES[exam.course].group + (semWorks(COURSES[exam.course].group)[1].includes(exam.course) ? '-2' : ''); exam = null; store.del('krt.exam'); location.hash = g; renderHome(); } }, { label: 'Продолжить' }]);
   stopTimer(); tick(); timerId = setInterval(tick, 500);
 }
 function confirmFinish() {
@@ -674,6 +748,7 @@ function gradeProg() {
 function finish(timeout) {
   if (!exam || exam.finishedAt) return;
   stopTimer();
+  if (exam.guard) { stopGuard(); modal.hidden = true; }
   exam.finishedAt = Math.min(Date.now(), exam.startedAt + exam.dur); exam.timeout = !!timeout; save();
   let score;
   if (exam.course === 'prog') { const g = gradeProg(); score = g.score.toFixed(2) + ' / ' + g.max.toFixed(2); }
@@ -687,6 +762,7 @@ function resultHead(big, sub) {
   const used = exam.finishedAt - exam.startedAt;
   return `<div class="res-head"><div><p class="muted">${esc(COURSES[exam.course].title)}. ${esc(COURSES[exam.course].name)}, ${esc(exam.label.toLowerCase())}</p>
    <p class="score">${big}</p><p>${sub}</p>
+   ${exam.guard ? '<p>Напоминаний за попытку: ' + exam.warnings + '. На оценку не влияют.</p>' : ''}
    <p class="muted">Затрачено времени: ${fmtTime(used)} из ${fmtTime(exam.dur)}${exam.timeout ? '. Время вышло, ответы сданы автоматически' : ''}</p></div>
    <div class="res-btns"><button class="btn primary" id="again">Новая попытка</button><button class="btn" id="home">На главную</button></div></div>`;
 }
@@ -764,8 +840,8 @@ function renderResult() {
        </tbody></table></div><h3>Разбор</h3><pre class="code">${esc(GEN.explainFlags(d.A, d.B))}</pre></div>`;
   }
   main.innerHTML = '<section class="band result' + (exam.course === 'opd' ? ' opd-res' : '') + '">' + html + '</section>';
-  document.getElementById('home').onclick = () => { const g = COURSES[exam.course].group + (semWorks(COURSES[exam.course].group)[1].includes(exam.course) ? '-2' : ''); exam = null; store.del('krt.exam'); location.hash = g; renderHome(); };
-  document.getElementById('again').onclick = () => startExam(exam.course, 'r', exam.train);
+  document.getElementById('home').onclick = () => { stopGuard(); const g = COURSES[exam.course].group + (semWorks(COURSES[exam.course].group)[1].includes(exam.course) ? '-2' : ''); exam = null; store.del('krt.exam'); location.hash = g; renderHome(); };
+  document.getElementById('again').onclick = () => startExam(exam.course, 'r', exam.train, exam.guard);
   const ob = document.getElementById('onlyBad');
   if (ob) { const tb = document.getElementById('chkTbl'); const f = () => tb.classList.toggle('only-bad', ob.checked); ob.onchange = f; f(); }
   const cs = document.getElementById('copySol');

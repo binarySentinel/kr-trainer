@@ -252,8 +252,173 @@ const studentSets = {
   ["Какие выражения дадут true?", "String x = new String(\"v\");\nString y = new String(\"v\");\nString z = x;", [0, 2, 3], "The two new String calls create distinct objects with the same text. equals() is true and their hash codes match. The assignment z = x copies the reference, so x == z is true while x == y is false.", ["x.equals(y)", "x == y", "x.hashCode() == y.hashCode()", "x == z"]]
 ]
 };
-function studentQuestions(id) {
-  return studentSets[id].map(([prompt, code, key, explain, opts]) => {
+const decPhotos = [
+ [
+  "В чём основное различие между Comparable и Comparator?",
+  "",
+  [
+   1
+  ],
+  "Comparable defines the natural order with compareTo. A Comparator supplies a separate comparison rule.",
+  [
+   "Различий нет, это синонимы.",
+   "Comparable задаёт естественный порядок внутри класса, а Comparator позволяет задать внешний порядок сравнения.",
+   "Comparator является частью класса, а Comparable — внешним объектом.",
+   "Comparable используется только для чисел, а Comparator для строк."
+  ]
+ ],
+ [
+  "Что произойдёт при компиляции?",
+  "class Parent {\n    public void act(int n) {}\n}\nclass Son extends Parent {\n    public void act(String s) {}\n}",
+  [
+   3
+  ],
+  "Both act(int) and act(String) are available on Son. Different parameter types give overloading.",
+  [
+   "Код скомпилируется, метод будет переопределён.",
+   "Ошибка компиляции: метод не переопределяет метод родителя.",
+   "Ошибка компиляции: нельзя изменить тип параметра.",
+   "Код скомпилируется, метод будет перегружен."
+  ]
+ ],
+ [
+  "Что нельзя сделать при вызове этого метода из обычного метода Java?",
+  "void load() throws IOException",
+  [
+   1
+  ],
+  "IOException is checked. Catch it or declare it or a suitable superclass.",
+  [
+   "Обработать Exception в блоке catch.",
+   "Вызвать load() без обработки, если вызывающий метод не объявляет throws.",
+   "Передать IOException дальше через throws.",
+   "Обработать IOException в блоке catch."
+  ]
+ ],
+ [
+  "Какой модификатор нужен, чтобы поле count было общим для всех объектов класса?",
+  "class Counter {\n    /* пропуск */ int count;\n}",
+  [
+   2
+  ],
+  "A static field belongs to the class. Each instance would otherwise have its own count.",
+  [
+   "private",
+   "final",
+   "static",
+   "protected",
+   "public"
+  ]
+ ],
+ [
+  "Что выведет фрагмент кода?",
+  "class A {\n    static void x() { System.out.print(\"X\"); }\n    void y() { System.out.print(\"Y\"); }\n}\nclass B extends A {\n    static void x() { System.out.print(\"Z\"); }\n    void y() { System.out.print(\"W\"); }\n}\n\nA a = new B();\na.x();\na.y();",
+  "XW",
+  "The reference type A selects static x(). The actual object B selects the overridden y()."
+ ],
+ [
+  "Что выведет фрагмент кода? Класс до этого не использовался.",
+  "class Group {\n    static int total = 1;\n    int own = 2;\n}\n\nGroup a = new Group();\nGroup b = new Group();\na.own += 3;\nSystem.out.print(a.own + b.own);",
+  "7",
+  "Only a.own changes. The two values are 5 and 2."
+ ],
+ [
+  "Какие комбинации модификаторов допустимы для метода класса? Класс может быть абстрактным.",
+  "",
+  [
+   0,
+   1,
+   3
+  ],
+  "An abstract method must be overridable and cannot be private. A public abstract method is valid in an abstract class.",
+  [
+   "protected final",
+   "public static",
+   "private abstract",
+   "public abstract"
+  ]
+ ],
+ [
+  "Какие утверждения верны?",
+  "abstract class Base {\n    void info() {}\n    abstract void work();\n}",
+  [
+   0,
+   3
+  ],
+  "Abstract classes can have constructors and concrete methods. A concrete subclass needs an implementation of work().",
+  [
+   "Нельзя создать объект выражением new Base().",
+   "Наличие реализованного info() запрещает объявить класс абстрактным.",
+   "Абстрактный класс не может объявлять конструктор.",
+   "Конкретный подкласс должен получить реализацию work() — свою или унаследованную."
+  ]
+ ],
+ [
+  "Какое утверждение об обёртках верно?",
+  "",
+  [
+   2
+  ],
+  "Wrapper classes such as Integer allow primitive values to be used where an object is required.",
+  [
+   "Обёртки нельзя использовать в коллекциях.",
+   "Обёртки — это примитивные типы.",
+   "Обёртки позволяют использовать примитивные значения как объекты.",
+   "Обёртки всегда быстрее примитивных типов."
+  ]
+ ],
+ [
+  "Какие строки допустимы в методе next()? Рассматривайте каждую независимо.",
+  "class Registry {\n    static int counter;\n    int id;\n    static void next() {\n        /* строка здесь */\n    }\n}",
+  [
+   0,
+   1
+  ],
+  "A static method has no this. A new Registry supplies the instance needed to access id.",
+  [
+   "new Registry().id++;",
+   "counter++;",
+   "id++;",
+   "this.counter++;"
+  ]
+ ],
+ [
+  "Какие утверждения о наследовании верны?",
+  "",
+  [
+   1,
+   2
+  ],
+  "An interface can extend several interfaces. A class extends at most one class and can implement multiple interfaces.",
+  [
+   "Класс реализует интерфейс с помощью extends.",
+   "Интерфейс может наследовать несколько интерфейсов.",
+   "Класс может наследовать один класс и реализовывать несколько интерфейсов.",
+   "Класс может наследовать несколько классов одновременно."
+  ]
+ ],
+ [
+  "Что выведет фрагмент кода?",
+  "try {\n    int[] a = new int[2];\n    System.out.print(a[5]);\n    System.out.print(\"K\");\n} catch (IndexOutOfBoundsException e) {\n    System.out.print(\"L\");\n} finally {\n    System.out.print(\"M\");\n}",
+  "LM",
+  "Reading a[5] throws before print runs. The catch prints L, then finally prints M."
+ ]
+];
+function reported15(index, randomSeed) {
+  const prior = Object.values(studentSets).flat();
+  const recent = decPhotos.slice();
+  recent.splice(9,0,prior.pop()); // studentC's last item is the same String question.
+  const rng = mk(index < 0 ? randomSeed : 21700 + index);
+  const cycle = (list, start, n) => Array.from({length:n}, (_,j)=>list[(start+j)%list.length]);
+  const rows = index < 0 ? rng.shuffle(rng.sample(recent,5).concat(rng.sample(prior,10)))
+    : index === 0 ? recent.concat([studentSets.studentB[3],studentSets.studentC[0]])
+    : rng.shuffle(cycle(mk(724).shuffle(recent), (index-1)*5,5)
+        .concat(cycle(mk(725).shuffle(prior),(index-1)*10,10)));
+  return asQuestions(rows).map(q=>({...q,secs:120}));
+}
+function studentQuestions(id) { return asQuestions(studentSets[id]); }
+function asQuestions(rows) {
+  return rows.map(([prompt, code, key, explain, opts]) => {
     const q = {prompt, code, explain, pts: 1, secs: 90};
     if (!opts) return {...q, type: 'text', answer: key};
     if (key.length === 1) return {...q, type: 'single', opts, correctIdx: key[0]};
@@ -261,6 +426,10 @@ function studentQuestions(id) {
   });
 }
 function exam15(seed, random) {
+  if (typeof seed === 'string' && seed.startsWith('reported-')) {
+    const id = seed.slice(9);
+    return id.startsWith('r') ? reported15(-1,Number(id.slice(1))) : reported15(Number(id));
+  }
   let questions;
   if (random) {
     const r = mk(seed);
