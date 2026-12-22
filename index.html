@@ -3369,26 +3369,26 @@ function renderHome() {
   if (h === 'labs' || /^labs\/defence-[2-7]$/.test(h)) return renderLabs();
   if (GROUPS[g]) return renderGroup(g, h.endsWith('-2') ? 1 : 0);
   stopTimer(); bar.hidden = true; document.body.className = ''; main.onclick = main.onkeydown = null;
-  main.innerHTML = `
-  <section class="band">
+  const term = /^sem-[1-4]$/.test(h) ? Number(h.at(-1)) : 0;
+  const year = term ? Math.ceil(term/2) : /^year-[12]$/.test(h) ? Number(h.at(-1)) : 0;
+  const choice = (hash,label,info='') => `<a class="course group" href="#${hash}"><div class="c-info"><h2>${label}</h2>${info}</div><span class="btn primary">Выбрать</span></a>`;
+  let cards;
+  if (!year) cards = [1,2].map(y => choice('year-'+y,y+' курс')).join('');
+  else if (!term) cards = [2*year-1,2*year].map(t => choice('sem-'+t,t+' семестр')).join('');
+  else if (term <= 2) cards = Object.keys(GROUPS).map(k => {
+    const works = semWorks(k)[term-1];
+    return works.length ? choice(k+'-'+term,esc(GROUPS[k].title),`<p>${esc(GROUPS[k].about)}</p><p class="meta">${works.map(w => esc(COURSES[w].short)).join(' · ')}</p>`) : '';
+  }).join('');
+  else if (term === 3) cards = '<a class="course group" href="./web/"><div class="c-info"><h2>Веб-программирование</h2><p>HTTP, HTML, CSS, JavaScript, Jakarta EE и Spring MVC.</p><p class="meta">РК №1 · РК №2 · 40 минут · 10 баллов</p></div><span class="btn primary">Открыть</span></a>';
+  else cards = '<p class="muted">Материалы для четвёртого семестра пока не добавлены.</p><a class="btn" href="#year-2">Вернуться к выбору семестра</a>';
+  main.innerHTML = `<section class="band">
     ${homeTabs('tests')}
-    <h1>Подготовка к контрольным работам</h1>
-    <p class="lede">Тренировочные варианты для студентов ФПИиКТ.</p>
-    <h2>1 курс · 1 семестр</h2>
-    ${Object.keys(GROUPS).map(k => `<a class="course group" href="#${k}-1">
-      <div class="c-info"><h2>${esc(GROUPS[k].title)}</h2><p>${esc(GROUPS[k].about)}</p>
-      <p class="meta">${semWorks(k)[0].map(w => esc(COURSES[w].short)).join(' · ')}</p></div>
-      <span class="btn primary">Открыть</span></a>`).join('')}
-    <h2>1 курс · 2 семестр</h2>
-    ${Object.keys(GROUPS).filter(k => semWorks(k)[1].length).map(k => `<a class="course group" href="#${k}-2">
-      <div class="c-info"><h2>${esc(GROUPS[k].title)}</h2><p>${esc(GROUPS[k].about)}</p>
-      <p class="meta">${semWorks(k)[1].map(w => esc(COURSES[w].short)).join(' · ')}</p></div>
-      <span class="btn primary">Открыть</span></a>`).join('')}
-    <h2>2 курс · 3 семестр</h2>
-    <a class="course group" href="./web/"><div class="c-info"><h2>Веб-программирование</h2><p>HTTP, HTML, CSS, JavaScript, Jakarta EE и Spring MVC.</p><p class="meta">РК №1 · РК №2 · 40 минут · 10 баллов</p></div><span class="btn primary">Открыть</span></a>
-    <p class="note">Нумерованные варианты всегда одинаковые. Случайный вариант собирается заново при каждом запуске. Если время закончится, ответы сохранятся и работа будет сдана автоматически.</p>
-  </section>` + histTable();
-  bindHist(renderHome);
+    ${year ? '<p class="crumbs"><a href="#">Главная</a> / '+(term ? '<a href="#year-'+year+'">'+year+' курс</a> / '+term+' семестр' : year+' курс')+'</p>' : ''}
+    <h1>${term ? term+' семестр' : year ? year+' курс' : 'Подготовка к контрольным работам'}</h1>
+    ${term===4?'':'<p class="lede">'+(term?'Выберите дисциплину':year?'Выберите семестр':'Выберите курс')+'</p>'}
+    ${cards}
+  </section>` + (!year ? histTable() : '');
+  if (!year) bindHist(renderHome);
   window.scrollTo(0, 0);
 }
 function renderGroup(g, sem) {
@@ -3397,7 +3397,7 @@ function renderGroup(g, sem) {
   const G = GROUPS[g], works = semWorks(g)[sem];
   main.innerHTML = `
   <section class="band">
-    <p class="crumbs"><a href="#">Главная</a> / ${esc(G.title)}</p>
+    <p class="crumbs"><a href="#">Главная</a> / <a href="#year-1">1 курс</a> / <a href="#sem-${sem+1}">${sem+1} семестр</a> / ${esc(G.title)}</p>
     <h1>${esc(G.title)}</h1>
     <nav class="tabs home-tabs" aria-label="Разделы подготовки">
       ${G.sems.map((x, i) => `<a href="#${g}-${i + 1}" class="tab${i === sem ? ' on' : ''}"${i === sem ? ' aria-current="page"' : ''}>${i + 1} семестр</a>`).join('')}
