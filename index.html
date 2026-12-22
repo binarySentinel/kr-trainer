@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Подготовка к контрольным</title>
-<meta name="description" content="Тренажёр контрольных по программированию (Java) и ОПД для студентов 1 курса: варианты на время, автоматическая проверка и разбор ошибок.">
+<meta name="description" content="Тренажёр контрольных по Java, ОПД и веб-программированию для студентов 1 и 2 курсов: варианты на время, автоматическая проверка и разбор ошибок.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
@@ -231,7 +231,7 @@ body:has(#examReminder[open]) #app{visibility:hidden}
 <script data-goatcounter="https://binarysentinel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
-<header class="top"><div class="top-in"><a href="#" id="logo">Подготовка к контрольным</a><span class="top-note">ФПИиКТ, 1 курс</span></div></header>
+<header class="top"><div class="top-in"><a href="#" id="logo">Подготовка к контрольным</a><span class="top-note">ФПИиКТ · 1–2 курсы</span></div></header>
 <div id="bar" hidden></div>
 <main id="app"></main>
 <footer><div class="foot">
@@ -3373,11 +3373,14 @@ function renderHome() {
   <section class="band">
     ${homeTabs('tests')}
     <h1>Подготовка к контрольным работам</h1>
-    <p class="lede">Тренировочные варианты для 1 курса ФПИиКТ.</p>
+    <p class="lede">Тренировочные варианты для студентов ФПИиКТ.</p>
+    <h2>1 курс</h2>
     ${Object.keys(GROUPS).map(k => `<a class="course group" href="#${k}">
       <div class="c-info"><h2>${esc(GROUPS[k].title)}</h2><p>${esc(GROUPS[k].about)}</p>
       <p class="meta">${semWorks(k).map((ws, i) => (i + 1) + ' семестр: ' + (ws.length ? ws.map(w => esc(COURSES[w].short)).join(', ') : 'скоро')).join(' · ')}</p></div>
       <span class="btn primary">Открыть</span></a>`).join('')}
+    <h2>2 курс · 3 семестр</h2>
+    <a class="course group" href="./web/"><div class="c-info"><h2>Веб-программирование</h2><p>HTTP, HTML, CSS, JavaScript, Jakarta EE и Spring MVC.</p><p class="meta">РК №1 · РК №2 · 40 минут · 10 баллов</p></div><span class="btn primary">Открыть</span></a>
     <p class="note">Нумерованные варианты всегда одинаковые. Случайный вариант собирается заново при каждом запуске. Если время закончится, ответы сохранятся и работа будет сдана автоматически.</p>
   </section>` + histTable();
   bindHist(renderHome);
