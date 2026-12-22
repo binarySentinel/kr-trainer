@@ -3374,10 +3374,15 @@ function renderHome() {
     ${homeTabs('tests')}
     <h1>Подготовка к контрольным работам</h1>
     <p class="lede">Тренировочные варианты для студентов ФПИиКТ.</p>
-    <h2>1 курс</h2>
-    ${Object.keys(GROUPS).map(k => `<a class="course group" href="#${k}">
+    <h2>1 курс · 1 семестр</h2>
+    ${Object.keys(GROUPS).map(k => `<a class="course group" href="#${k}-1">
       <div class="c-info"><h2>${esc(GROUPS[k].title)}</h2><p>${esc(GROUPS[k].about)}</p>
-      <p class="meta">${semWorks(k).map((ws, i) => (i + 1) + ' семестр: ' + (ws.length ? ws.map(w => esc(COURSES[w].short)).join(', ') : 'скоро')).join(' · ')}</p></div>
+      <p class="meta">${semWorks(k)[0].map(w => esc(COURSES[w].short)).join(' · ')}</p></div>
+      <span class="btn primary">Открыть</span></a>`).join('')}
+    <h2>1 курс · 2 семестр</h2>
+    ${Object.keys(GROUPS).filter(k => semWorks(k)[1].length).map(k => `<a class="course group" href="#${k}-2">
+      <div class="c-info"><h2>${esc(GROUPS[k].title)}</h2><p>${esc(GROUPS[k].about)}</p>
+      <p class="meta">${semWorks(k)[1].map(w => esc(COURSES[w].short)).join(' · ')}</p></div>
       <span class="btn primary">Открыть</span></a>`).join('')}
     <h2>2 курс · 3 семестр</h2>
     <a class="course group" href="./web/"><div class="c-info"><h2>Веб-программирование</h2><p>HTTP, HTML, CSS, JavaScript, Jakarta EE и Spring MVC.</p><p class="meta">РК №1 · РК №2 · 40 минут · 10 баллов</p></div><span class="btn primary">Открыть</span></a>
